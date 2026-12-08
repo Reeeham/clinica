@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A1A2E"/>
+      <stop offset="1" stop-color="#0D0D1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="540" y="100" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="700" fill="#D4A574">3 أنواع من العملاء بتخسرهم</text>
+  <text x="540" y="150" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="700" fill="#D4A574">من غير ما تحس:</text>
+
+  <!-- Type 1 -->
+  <g transform="translate(90 220)">
+    <rect width="900" height="280" rx="24" fill="#ffffff" opacity="0.06"/>
+    <text x="810" y="60" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" fill="#ffffff">1. اللي بتنسى موعده</text>
+    <text x="810" y="120" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">حجزت على واتساب، نسيت، ماجاش.</text>
+    <text x="810" y="170" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">إنت خسرت شغل، وخسرت وقت.</text>
+    <text x="810" y="230" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="600" fill="#D4A574">Clinica Board بتبعت تذكير تلقائي.</text>
+  </g>
+
+  <!-- Type 2 -->
+  <g transform="translate(90 530)">
+    <rect width="900" height="280" rx="24" fill="#ffffff" opacity="0.06"/>
+    <text x="810" y="60" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" fill="#ffffff">2. اللي سأل على السعر وماردش</text>
+    <text x="810" y="120" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">"كام الليزر؟" — رديت بعد 3 ساعات.</text>
+    <text x="810" y="170" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">روحت لعيادة تانية. خسرتها.</text>
+    <text x="810" y="230" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="600" fill="#D4A574">Clinica Board بتحط الأسعار في الكتالوج.</text>
+  </g>
+
+  <!-- Type 3 -->
+  <g transform="translate(90 840)">
+    <rect width="900" height="280" rx="24" fill="#ffffff" opacity="0.06"/>
+    <text x="810" y="60" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" fill="#ffffff">3. اللي جلسة وطلع</text>
+    <text x="810" y="120" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">جالس مرة، عجبه، مارجعش.</text>
+    <text x="810" y="170" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#f0d9e5">مفيش حد كلمه. خسرت عميل دائم.</text>
+    <text x="810" y="230" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="600" fill="#D4A574">Clinica Board بتحفظ كل عميل وتاريخه.</text>
+  </g>
+
+  <!-- CTA -->
+  <text x="540" y="1200" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="36" font-weight="700" fill="#ffffff">كل عميل بتخسره = فلوس بتضيع.</text>
+  <rect x="340" y="1240" width="400" height="70" rx="35" fill="#D4A574"/>
+  <text x="540" y="1285" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#5A1F44">وقّت فلوسك. ابعتلنا DM</text>
+  <text x="540" y="1330" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="600" fill="#7A2F5F">CLINICA BOARD</text>
+</svg>

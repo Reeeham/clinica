@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7A2F5F"/>
+      <stop offset="1" stop-color="#5A1F44"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+
+  <!-- Big quote mark -->
+  <text x="540" y="300" text-anchor="middle" font-family="Georgia, serif" font-size="280" fill="#D4A574" opacity="0.3">"</text>
+
+  <!-- Quote -->
+  <text x="540" y="480" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#ffffff">كنا بندير العيادة</text>
+  <text x="540" y="550" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#D4A574">على واتساب ودفتر.</text>
+
+  <text x="540" y="650" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#ffffff">كنت بضيع 3 ساعات</text>
+  <text x="540" y="720" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#D4A574">كل يوم في الرد.</text>
+
+  <text x="540" y="820" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#ffffff">دلوقتي كل حاجة</text>
+  <text x="540" y="890" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="52" font-weight="700" fill="#D4A574">في شاشة واحدة.</text>
+
+  <text x="540" y="990" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="42" font-weight="600" fill="#f0d9e5">وفّرت 15 ساعة/أسبوع. والإيراد زاد 20%.</text>
+
+  <!-- Attribution -->
+  <line x1="390" y1="1080" x2="690" y2="1080" stroke="#D4A574" stroke-width="2" opacity="0.5"/>
+  <text x="540" y="1130" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="600" fill="#ffffff">د. سارة — عيادة جلام، القاهرة</text>
+  <text x="540" y="1170" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#f0d9e5">عميلة Clinica Board من 3 شهور</text>
+
+  <!-- CTA -->
+  <rect x="340" y="1220" width="400" height="70" rx="35" fill="#D4A574"/>
+  <text x="540" y="1265" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#5A1F44">تحب تعمل زيها؟ ابعتلنا DM</text>
+
+  <text x="540" y="1320" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="600" fill="#f0d9e5">CLINICA BOARD</text>
+</svg>

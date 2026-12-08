@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A1A2E"/>
+      <stop offset="1" stop-color="#0D0D1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+
+  <!-- Phone frame -->
+  <g transform="translate(290 120)">
+    <rect width="500" height="1010" rx="40" fill="#0a0a0f" stroke="#333" stroke-width="3"/>
+    <rect x="15" y="15" width="470" height="980" rx="28" fill="#0B141A"/>
+
+    <!-- WhatsApp header -->
+    <rect x="15" y="15" width="470" height="80" rx="28" fill="#1F2C33"/>
+    <circle cx="60" cy="55" r="22" fill="#7A2F5F"/>
+    <text x="95" y="50" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#E9F0F0">عيادة جلام</text>
+    <text x="95" y="72" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" fill="#8696A0">typing...</text>
+
+    <!-- Chat messages -->
+    <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="20">
+      <!-- incoming -->
+      <rect x="30" y="115" width="320" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="146" fill="#E9F0F0">ممكن حجز بكرة الساعة 3؟</text>
+
+      <rect x="30" y="180" width="280" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="211" fill="#E9F0F0">كام سعر الليزر؟</text>
+
+      <rect x="30" y="245" width="300" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="276" fill="#E9F0F0">فيه مكان فاضي النهارده؟</text>
+
+      <rect x="30" y="310" width="260" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="341" fill="#E9F0F0">مش هقدر أجي بكرة</text>
+
+      <rect x="30" y="375" width="290" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="406" fill="#E9F0F0">ممكن تأجلولي الموعد؟</text>
+
+      <rect x="30" y="440" width="310" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="471" fill="#E9F0F0">دفعتي بقت كام؟</text>
+
+      <rect x="30" y="505" width="280" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="536" fill="#E9F0F0">فين الدكتور؟</text>
+
+      <rect x="30" y="570" width="300" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="601" fill="#E9F0F0">محتاجة أعيد الجلسة</text>
+
+      <rect x="30" y="635" width="270" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="666" fill="#E9F0F0">ممكن تردوا عليا؟</text>
+
+      <rect x="30" y="700" width="250" height="50" rx="12" fill="#1F2C33"/>
+      <text x="45" y="731" fill="#E9F0F0">ألو؟؟؟</text>
+
+      <!-- unread badge -->
+      <circle cx="440" cy="730" r="18" fill="#25D366"/>
+      <text x="440" y="737" text-anchor="middle" font-size="16" font-weight="700" fill="#0B141A">12</text>
+    </g>
+
+    <!-- typing indicator -->
+    <rect x="30" y="770" width="200" height="45" rx="12" fill="#1F2C33"/>
+    <circle cx="60" cy="792" r="6" fill="#8696A0" opacity="0.6"/>
+    <circle cx="80" cy="792" r="6" fill="#8696A0" opacity="0.4"/>
+    <circle cx="100" cy="792" r="6" fill="#8696A0" opacity="0.2"/>
+  </g>
+
+  <!-- Red stamp overlay -->
+  <g transform="translate(540 560) rotate(-15)">
+    <rect x="-160" y="-45" width="320" height="90" rx="8" fill="none" stroke="#DC2626" stroke-width="5" opacity="0.85"/>
+    <text x="0" y="12" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="42" font-weight="800" fill="#DC2626" opacity="0.85">12 ساعة ضايعت</text>
+  </g>
+
+  <!-- Bottom text -->
+  <text x="540" y="1180" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="48" font-weight="800" fill="#ffffff">ده واتساب عيادتك كل يوم؟</text>
+  <text x="540" y="1240" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="36" fill="#D4A574">فيه حل. ابعتلنا DM.</text>
+
+  <!-- Small brand -->
+  <text x="540" y="1300" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#7A2F5F">CLINICA BOARD</text>
+</svg>

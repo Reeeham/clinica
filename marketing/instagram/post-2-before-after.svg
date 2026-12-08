@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A1A2E"/>
+      <stop offset="1" stop-color="#0D0D1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+
+  <!-- Left side: BEFORE (dark, messy) -->
+  <rect x="0" y="0" width="540" height="1350" fill="#0D0D1A"/>
+  <text x="270" y="80" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="700" fill="#DC2626">قبل</text>
+
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#888">
+    <text x="270" y="160" text-anchor="middle">50 رسالة واتساب/يوم</text>
+    <text x="270" y="210" text-anchor="middle">دفتر مليان وشطب</text>
+    <text x="270" y="260" text-anchor="middle">مش عارف الإيراد</text>
+    <text x="270" y="310" text-anchor="middle">عملاء بتنسى مواعيدهم</text>
+    <text x="270" y="360" text-anchor="middle">12 ساعة ضايعت/أسبوع</text>
+    <text x="270" y="410" text-anchor="middle">عملاء ضايعين</text>
+    <text x="270" y="460" text-anchor="middle">ملفات في كل حتة</text>
+  </g>
+
+  <!-- Big number -->
+  <text x="270" y="650" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="120" font-weight="800" fill="#DC2626">624</text>
+  <text x="270" y="710" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="30" fill="#888">ساعة ضايعت كل سنة</text>
+
+  <!-- Right side: AFTER (plum, clean) -->
+  <rect x="540" y="0" width="540" height="1350" fill="#7A2F5F"/>
+  <text x="810" y="80" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="700" fill="#D4A574">بعد</text>
+
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#f0d9e5">
+    <text x="810" y="160" text-anchor="middle">كل الحجوزات في شاشة</text>
+    <text x="810" y="210" text-anchor="middle">سجل كامل لكل عميل</text>
+    <text x="810" y="260" text-anchor="middle">الإيراد ظاهر فوراً</text>
+    <text x="810" y="310" text-anchor="middle">تذكير تلقائي للعملاء</text>
+    <text x="810" y="360" text-anchor="middle">0 ساعة ضايعت</text>
+    <text x="810" y="410" text-anchor="middle">مفيش عميل ضايع</text>
+    <text x="810" y="460" text-anchor="middle">كل حاجة في مكان واحد</text>
+  </g>
+
+  <!-- Big number -->
+  <text x="810" y="650" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="120" font-weight="800" fill="#D4A574">624</text>
+  <text x="810" y="710" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="30" fill="#f0d9e5">ساعة رجعتلك كل سنة</text>
+
+  <!-- Arrow -->
+  <path d="M510 340 L570 340" stroke="#D4A574" stroke-width="6" stroke-linecap="round"/>
+  <path d="M560 330 L575 340 L560 350" fill="none" stroke="#D4A574" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bottom CTA -->
+  <text x="540" y="1200" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="42" font-weight="800" fill="#ffffff">624 ساعة = 78 يوم شغل</text>
+  <text x="540" y="1260" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="36" fill="#D4A574">تقدر تسترجعهم. ابعتلنا DM.</text>
+  <text x="540" y="1310" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#7A2F5F">CLINICA BOARD</text>
+</svg>
