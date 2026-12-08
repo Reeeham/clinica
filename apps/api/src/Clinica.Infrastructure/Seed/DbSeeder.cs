@@ -10,6 +10,36 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(ClinicaDbContext db, IPasswordHasher hasher)
     {
+        // Always ensure super admin exists, even if clinics are already seeded
+        var superAdminEmail = "admin@clinica.app";
+        if (!await db.Employees.IgnoreQueryFilters().AnyAsync(e => e.Email == superAdminEmail))
+        {
+            db.Employees.Add(new Employee
+            {
+                Id = Guid.NewGuid(),
+                ClinicId = null,
+                NameEn = "Super Admin",
+                NameAr = "مدير النظام",
+                Role = EmployeeRole.SuperAdmin,
+                TitleEn = "Platform Admin",
+                TitleAr = "مدير المنصة",
+                Phone = "00000000000",
+                Email = superAdminEmail,
+                Status = EmployeeStatus.Active,
+                HiredAt = DateTime.UtcNow,
+                Salary = 0,
+                CommissionRate = 0,
+                Specialties = [],
+                Color = "#1a1a1a",
+                Initials = "SA",
+                Rating = 0,
+                CanLogin = true,
+                PasswordHash = hasher.HashPassword("superadmin1234"),
+            });
+            await db.SaveChangesAsync();
+            Console.WriteLine("Super admin user created: admin@clinica.app / superadmin1234");
+        }
+
         if (await db.Clinics.AnyAsync()) return;
 
         var clinicId = Guid.Parse("a1b2c3d4-0000-0000-0000-000000000001");

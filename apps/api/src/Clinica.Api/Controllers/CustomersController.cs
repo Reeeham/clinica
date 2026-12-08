@@ -2,6 +2,7 @@ using Clinica.Application.DTOs;
 using Clinica.Domain.Entities;
 using Clinica.Domain.Enums;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +13,10 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class CustomersController : ControllerBase
+public class CustomersController : BaseController
 {
     private readonly ClinicaDbContext _db;
-    public CustomersController(ClinicaDbContext db) => _db = db;
-
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
+    public CustomersController(ClinicaDbContext db, ITenantContext tenant) : base(tenant) => _db = db;
 
     [HttpGet]
     public async Task<ActionResult<object>> List(
@@ -25,6 +24,7 @@ public class CustomersController : ControllerBase
         [FromQuery] string? source,
         [FromQuery] string? status,
         [FromQuery] string? filter,
+        [FromQuery] Guid? branchId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
@@ -57,18 +57,54 @@ public class CustomersController : ControllerBase
         else if (filter == "lapsed")
             q = q.Where(c => !c.Active);
 
+        if (branchId.HasValue)
+            q = q.Where(c => c.BranchId == branchId);
+
         var total = await q.CountAsync();
-        var items = await q
+        var projected = await q
+            .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => new CustomerDto(
+            .Select(c => new
+            {
                 c.Id, c.NameEn, c.NameAr, c.Phone, c.Email,
                 c.Gender, c.BirthDate, c.SkinType,
                 c.Allergies, c.Conditions, c.Notes,
                 c.Tags, c.Source, c.MarketingOptIn,
-                c.Active, c.CreatedAt, c.Color, c.Initials))
+                c.Active, c.CreatedAt, c.Color, c.Initials,
+                c.BranchId,
+                branchNameEn = c.Branch != null ? c.Branch.NameEn : null,
+                branchNameAr = c.Branch != null ? c.Branch.NameAr : null,
+                visits = c.Bookings.Count(b => b.Status == BookingStatus.Completed),
+                lastVisit = c.Bookings
+                    .Where(b => b.Status == BookingStatus.Completed)
+                    .Max(b => (DateTime?)b.StartsAt),
+                nextVisit = c.Bookings
+                    .Where(b => (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending)
+                        && b.StartsAt > DateTime.UtcNow)
+                    .Min(b => (DateTime?)b.StartsAt),
+                lifetimeValue = c.Bookings
+                    .Where(b => b.Status == BookingStatus.Completed)
+                    .Sum(b => b.Price),
+                activePackages = c.Entitlements.Count(e => e.Status == EntitlementStatus.Active),
+            })
             .ToListAsync();
+
+        var items = projected.Select(x => new
+        {
+            x.Id, x.NameEn, x.NameAr, x.Phone, x.Email,
+            x.Gender, x.BirthDate, x.SkinType,
+            x.Allergies, x.Conditions, x.Notes,
+            x.Tags, x.Source, x.MarketingOptIn,
+            x.Active, x.CreatedAt, x.Color, x.Initials,
+            x.BranchId, x.branchNameEn, x.branchNameAr,
+            x.visits,
+            lastVisit = x.lastVisit?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            nextVisit = x.nextVisit?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            x.lifetimeValue,
+            x.activePackages,
+        }).ToList();
 
         return Ok(new { items, total, page, pageSize });
     }
@@ -77,8 +113,16 @@ public class CustomersController : ControllerBase
     public async Task<ActionResult<object>> GetById(Guid id)
     {
         var c = await _db.Customers
+            .AsNoTracking()
+            .Include(c => c.Branch)
             .Include(c => c.Bookings)
+                .ThenInclude(b => b.Employee)
+            .Include(c => c.Bookings)
+                .ThenInclude(b => b.Service)
             .Include(c => c.Entitlements)
+                .ThenInclude(e => e.Package)
+                    .ThenInclude(p => p.Items)
+                        .ThenInclude(i => i.Service)
             .FirstOrDefaultAsync(c => c.Id == id && c.ClinicId == ClinicId);
         if (c == null) return NotFound();
 
@@ -99,7 +143,8 @@ public class CustomersController : ControllerBase
                 c.Gender, c.BirthDate, c.SkinType,
                 c.Allergies, c.Conditions, c.Notes,
                 c.Tags, c.Source, c.MarketingOptIn,
-                c.Active, c.CreatedAt, c.Color, c.Initials),
+                c.Active, c.CreatedAt, c.Color, c.Initials,
+                c.BranchId, c.Branch?.NameEn, c.Branch?.NameAr),
             stats = new
             {
                 visits,
@@ -111,14 +156,45 @@ public class CustomersController : ControllerBase
             },
             bookings = c.Bookings
                 .OrderByDescending(b => b.StartsAt)
-                .Select(b => new BookingDto(
+                .Select(b => new
+                {
                     b.Id, b.Ref, b.CustomerId, b.EmployeeId, b.RoomId,
                     b.ServiceId, b.EntitlementId, b.StartsAt, b.EndsAt,
                     b.Status, b.Channel, b.Price, b.Notes,
-                    b.SessionNumber, b.SessionTotal, b.CreatedAt)),
-            entitlements = c.Entitlements.Select(e => new
+                    b.SessionNumber, b.SessionTotal, b.CreatedAt,
+                    employeeNameEn = b.Employee?.NameEn,
+                    employeeNameAr = b.Employee?.NameAr,
+                    serviceNameEn = b.Service?.NameEn,
+                    serviceNameAr = b.Service?.NameAr,
+                }),
+            entitlements = c.Entitlements.Select(e =>
             {
-                e.Id, e.PackageId, e.Status, e.PurchasedAt, e.ExpiresAt, e.BalanceJson,
+                var balance = JsonSerializer.Deserialize<List<JsonElement>>(e.BalanceJson) ?? new();
+                var itemMap = e.Package.Items.ToDictionary(i => i.ServiceId);
+                var balanceItems = balance.Select(b =>
+                {
+                    var sid = b.TryGetProperty("serviceId", out var s) ? s.GetGuid() : Guid.Empty;
+                    itemMap.TryGetValue(sid, out var item);
+                    return new
+                    {
+                        serviceId = sid,
+                        serviceNameEn = item?.Service?.NameEn ?? "Unknown",
+                        serviceNameAr = item?.Service?.NameAr ?? "غير معروف",
+                        remaining = b.TryGetProperty("remaining", out var rem) ? rem.GetInt32() : 0,
+                        total = item?.Sessions ?? 0,
+                    };
+                }).ToList();
+                return new
+                {
+                    e.Id,
+                    e.PackageId,
+                    packageEn = e.Package?.NameEn ?? "Unknown",
+                    packageAr = e.Package?.NameAr ?? "غير معروف",
+                    e.Status,
+                    e.PurchasedAt,
+                    e.ExpiresAt,
+                    balance = balanceItems,
+                };
             }),
         });
     }
@@ -130,6 +206,7 @@ public class CustomersController : ControllerBase
         {
             Id = Guid.NewGuid(),
             ClinicId = ClinicId,
+            BranchId = dto.BranchId,
             NameEn = dto.NameEn,
             NameAr = dto.NameAr,
             Phone = dto.Phone,
@@ -157,7 +234,8 @@ public class CustomersController : ControllerBase
             customer.Gender, customer.BirthDate, customer.SkinType,
             customer.Allergies, customer.Conditions, customer.Notes,
             customer.Tags, customer.Source, customer.MarketingOptIn,
-            customer.Active, customer.CreatedAt, customer.Color, customer.Initials));
+            customer.Active, customer.CreatedAt, customer.Color, customer.Initials,
+            customer.BranchId, null, null));
     }
 
     [HttpPut("{id}")]
@@ -173,6 +251,7 @@ public class CustomersController : ControllerBase
         if (dto.Notes != null) c.Notes = dto.Notes;
         if (dto.Tags != null) c.Tags = dto.Tags;
         if (dto.MarketingOptIn.HasValue) c.MarketingOptIn = dto.MarketingOptIn.Value;
+        if (dto.BranchId.HasValue) c.BranchId = dto.BranchId;
 
         await _db.SaveChangesAsync();
 
@@ -181,7 +260,8 @@ public class CustomersController : ControllerBase
             c.Gender, c.BirthDate, c.SkinType,
             c.Allergies, c.Conditions, c.Notes,
             c.Tags, c.Source, c.MarketingOptIn,
-            c.Active, c.CreatedAt, c.Color, c.Initials));
+            c.Active, c.CreatedAt, c.Color, c.Initials,
+            c.BranchId, null, null));
     }
 
     [HttpPost("{id}/deactivate")]

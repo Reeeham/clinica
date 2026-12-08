@@ -5,8 +5,8 @@ namespace Clinica.Domain.Entities;
 public class Employee
 {
     public Guid Id { get; set; }
-    public Guid ClinicId { get; set; }
-    public Clinic Clinic { get; set; } = default!;
+    public Guid? ClinicId { get; set; }
+    public Clinic? Clinic { get; set; }
     public string NameEn { get; set; } = default!;
     public string NameAr { get; set; } = default!;
     public EmployeeRole Role { get; set; }

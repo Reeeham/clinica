@@ -18,6 +18,7 @@ public enum EmployeeRole
     Receptionist,
     Doctor,
     Therapist,
+    SuperAdmin,
 }
 
 public enum EmployeeStatus
@@ -44,6 +45,15 @@ public enum BookingChannel
     WalkIn,
     Phone,
     Instagram,
+}
+
+public enum ReminderStatus
+{
+    Pending,
+    Sent,
+    Confirmed,
+    Cancelled,
+    Failed,
 }
 
 public enum CustomerSource

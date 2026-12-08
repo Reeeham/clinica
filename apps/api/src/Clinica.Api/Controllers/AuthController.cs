@@ -28,6 +28,7 @@ public class AuthController : ControllerBase
             return BadRequest(new { error = "Email and password are required" });
 
         var employee = await _db.Employees
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(e => e.Email == dto.Email.ToLower().Trim()
                 && e.CanLogin
                 && e.Status == Domain.Enums.EmployeeStatus.Active);
@@ -38,12 +39,14 @@ public class AuthController : ControllerBase
         if (!_passwordHasher.VerifyPassword(dto.Password, employee.PasswordHash))
             return Unauthorized(new { error = "Invalid credentials" });
 
+        var clinicId = employee.ClinicId ?? Guid.Empty;
+        var roleStr = employee.Role.ToString().ToLower().Replace("superadmin", "super_admin");
         var token = _tokenService.GenerateToken(
             employee.Id, employee.Email, employee.NameEn,
-            employee.Role.ToString().ToLower(), employee.ClinicId);
+            roleStr, clinicId);
 
         return Ok(new AuthResponseDto(
             token, employee.Email, employee.NameEn,
-            employee.Role.ToString().ToLower(), employee.ClinicId));
+            roleStr, clinicId));
     }
 }

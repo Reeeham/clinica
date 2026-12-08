@@ -1,6 +1,7 @@
 using Clinica.Application.DTOs;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,12 +11,10 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/sessions")]
-public class SessionRecordsController : ControllerBase
+public class SessionRecordsController : BaseController
 {
     private readonly ClinicaDbContext _db;
-    public SessionRecordsController(ClinicaDbContext db) => _db = db;
-
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
+    public SessionRecordsController(ClinicaDbContext db, ITenantContext tenant) : base(tenant) => _db = db;
 
     [HttpGet]
     public async Task<ActionResult<object>> ListSessions(

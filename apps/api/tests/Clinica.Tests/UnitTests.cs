@@ -75,7 +75,7 @@ public class ValidatorTests
         var dto = new CreateCustomerDto(
             "John Doe", "جون دو", "01001234567", "john@example.com",
             "male", null, "III", [], [], null, [], CustomerSource.App, true,
-            "#7A2F5F", "JD");
+            "#7A2F5F", "JD", null);
         var result = validator.TestValidate(dto);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -87,7 +87,7 @@ public class ValidatorTests
         var dto = new CreateCustomerDto(
             "John Doe", "جون دو", "12345", null,
             "male", null, null, [], [], null, [], CustomerSource.WalkIn, false,
-            null, null);
+            null, null, null);
         var result = validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.Phone);
     }
@@ -98,7 +98,7 @@ public class ValidatorTests
         var validator = new CreateBookingDtoValidator();
         var dto = new CreateBookingDto(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            DateTime.UtcNow.AddDays(-1), BookingChannel.App, null, false);
+            DateTime.UtcNow.AddDays(-1), BookingChannel.App, null, false, null, null);
         var result = validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.StartsAt);
     }

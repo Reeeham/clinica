@@ -3,6 +3,7 @@ using Clinica.Domain.Entities;
 using Clinica.Domain.Enums;
 using Clinica.Infrastructure.Auth;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,17 +13,15 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class EmployeesController : ControllerBase
+public class EmployeesController : BaseController
 {
     private readonly ClinicaDbContext _db;
     private readonly IPasswordHasher _passwordHasher;
-    public EmployeesController(ClinicaDbContext db, IPasswordHasher passwordHasher)
+    public EmployeesController(ClinicaDbContext db, IPasswordHasher passwordHasher, ITenantContext tenant) : base(tenant)
     {
         _db = db;
         _passwordHasher = passwordHasher;
     }
-
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
 
     [HttpGet]
     public async Task<ActionResult<object>> List([FromQuery] string? role)
@@ -85,6 +84,13 @@ public class EmployeesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<EmployeeDto>> Create([FromBody] CreateEmployeeDto dto)
     {
+        var email = dto.Email.ToLower().Trim();
+        var duplicate = await _db.Employees
+            .IgnoreQueryFilters()
+            .AnyAsync(e => e.ClinicId == ClinicId && e.Email == email);
+        if (duplicate)
+            return Conflict(new { error = "An employee with this email already exists in this clinic." });
+
         var emp = new Employee
         {
             Id = Guid.NewGuid(),
@@ -95,7 +101,7 @@ public class EmployeesController : ControllerBase
             TitleEn = dto.TitleEn,
             TitleAr = dto.TitleAr,
             Phone = dto.Phone,
-            Email = dto.Email,
+            Email = email,
             Status = EmployeeStatus.Active,
             HiredAt = DateTime.UtcNow,
             Salary = dto.Salary,

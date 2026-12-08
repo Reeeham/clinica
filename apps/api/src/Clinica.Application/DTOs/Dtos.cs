@@ -23,7 +23,8 @@ public record CustomerDto(
     string Gender, DateTime? BirthDate, string? SkinType,
     string[] Allergies, string[] Conditions, string? Notes,
     string[] Tags, CustomerSource Source, bool MarketingOptIn,
-    bool Active, DateTime CreatedAt, string Color, string Initials
+    bool Active, DateTime CreatedAt, string Color, string Initials,
+    Guid? BranchId, string? BranchNameEn, string? BranchNameAr
 );
 
 public record BookingDto(
@@ -31,7 +32,16 @@ public record BookingDto(
     Guid RoomId, Guid ServiceId, Guid? EntitlementId,
     DateTime StartsAt, DateTime EndsAt, BookingStatus Status,
     BookingChannel Channel, long Price, string? Notes,
-    int? SessionNumber, int? SessionTotal, DateTime CreatedAt
+    int? SessionNumber, int? SessionTotal, DateTime CreatedAt,
+    Guid? BranchId, string? BranchNameEn, string? BranchNameAr
+);
+
+public record BranchDto(
+    Guid Id, string NameEn, string NameAr,
+    string? CityEn, string? CityAr, string? AreaEn, string? AreaAr,
+    string? AddressEn, string? AddressAr, string? Phone,
+    double Lat, double Lng, bool Active, DateTime CreatedAt,
+    int CustomerCount, int BookingCount
 );
 
 public record ServiceDto(

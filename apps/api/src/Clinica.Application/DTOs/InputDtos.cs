@@ -4,20 +4,33 @@ namespace Clinica.Application.DTOs;
 
 public record CreateBookingDto(
     Guid CustomerId, Guid EmployeeId, Guid RoomId, Guid ServiceId,
-    DateTime StartsAt, BookingChannel Channel, string? Notes, bool UseEntitlement);
+    DateTime StartsAt, BookingChannel Channel, string? Notes,
+    bool UseEntitlement, Guid? EntitlementId, Guid? BranchId);
 
-public record UpdateStatusDto(string Status);
+public record UpdateStatusDto(BookingStatus Status);
 
 public record CreateCustomerDto(
     string NameEn, string NameAr, string Phone, string? Email,
     string? Gender, DateTime? BirthDate, string? SkinType,
     string[]? Allergies, string[]? Conditions, string? Notes,
     string[]? Tags, CustomerSource Source, bool MarketingOptIn,
-    string? Color, string? Initials);
+    string? Color, string? Initials, Guid? BranchId);
 
 public record UpdateCustomerDto(
     string? NameEn, string? NameAr, string? Phone, string? Email,
-    string? Notes, string[]? Tags, bool? MarketingOptIn);
+    string? Notes, string[]? Tags, bool? MarketingOptIn, Guid? BranchId);
+
+public record CreateBranchDto(
+    string NameEn, string NameAr,
+    string? CityEn, string? CityAr, string? AreaEn, string? AreaAr,
+    string? AddressEn, string? AddressAr, string? Phone,
+    double? Lat, double? Lng);
+
+public record UpdateBranchDto(
+    string? NameEn, string? NameAr,
+    string? CityEn, string? CityAr, string? AreaEn, string? AreaAr,
+    string? AddressEn, string? AddressAr, string? Phone,
+    double? Lat, double? Lng, bool? Active);
 
 public record CreateEmployeeDto(
     string NameEn, string NameAr, EmployeeRole Role,

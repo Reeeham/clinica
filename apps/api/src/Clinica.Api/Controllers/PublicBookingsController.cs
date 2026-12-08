@@ -4,18 +4,18 @@ using Clinica.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Clinica.Infrastructure.Tenancy;
 
 namespace Clinica.Api.Controllers;
 
 [ApiController]
 [Route("api/public/bookings")]
-public class PublicBookingsController : ControllerBase
+public class PublicBookingsController : BaseController
 {
     private readonly ClinicaDbContext _db;
-    public PublicBookingsController(ClinicaDbContext db) => _db = db;
+    public PublicBookingsController(ClinicaDbContext db, ITenantContext tenant) : base(tenant) => _db = db;
 
     private Guid UserId => Guid.Parse(User.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)!.Value);
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
 
     [HttpGet]
     [Authorize(Policy = "Customer")]
@@ -53,7 +53,7 @@ public class PublicBookingsController : ControllerBase
     [Authorize(Policy = "Customer")]
     public async Task<ActionResult<object>> CreateBooking([FromBody] CustomerBookingDto dto)
     {
-        var service = await _db.Services.FindAsync(dto.ServiceId);
+        var service = await _db.Services.FirstOrDefaultAsync(s => s.Id == dto.ServiceId);
         if (service == null || service.ClinicId != ClinicId || !service.Published)
             return BadRequest(new { error = "Invalid service" });
 
@@ -79,7 +79,7 @@ public class PublicBookingsController : ControllerBase
             employeeId = autoEmployee.Id;
         }
 
-        var employee = await _db.Employees.FindAsync(employeeId);
+        var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId);
         if (employee == null || employee.ClinicId != ClinicId || employee.Status != EmployeeStatus.Active)
             return BadRequest(new { error = "Invalid employee" });
 

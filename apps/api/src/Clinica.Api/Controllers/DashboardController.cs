@@ -1,5 +1,6 @@
 using Clinica.Domain.Enums;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,12 +10,10 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class DashboardController : ControllerBase
+public class DashboardController : BaseController
 {
     private readonly ClinicaDbContext _db;
-    public DashboardController(ClinicaDbContext db) => _db = db;
-
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
+    public DashboardController(ClinicaDbContext db, ITenantContext tenant) : base(tenant) => _db = db;
 
     [HttpGet("overview")]
     public async Task<ActionResult<object>> Overview([FromQuery] int days = 30)

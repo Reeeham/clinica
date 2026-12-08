@@ -1,6 +1,7 @@
 using Clinica.Application.DTOs;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,12 +11,10 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class SettingsController : ControllerBase
+public class SettingsController : BaseController
 {
     private readonly ClinicaDbContext _db;
-    public SettingsController(ClinicaDbContext db) => _db = db;
-
-    private Guid ClinicId => Guid.Parse(User.FindFirst("clinicId")!.Value);
+    public SettingsController(ClinicaDbContext db, ITenantContext tenant) : base(tenant) => _db = db;
 
     [HttpGet]
     public async Task<ActionResult<object>> Get()
@@ -23,6 +22,7 @@ public class SettingsController : ControllerBase
         var clinic = await _db.Clinics
             .Include(c => c.Hours)
             .Include(c => c.Rooms)
+            .Include(c => c.Branches)
             .FirstOrDefaultAsync(c => c.Id == ClinicId);
         if (clinic == null) return NotFound();
 
@@ -37,11 +37,19 @@ public class SettingsController : ControllerBase
             clinic.AreaEn, clinic.AreaAr,
             clinic.AddressEn, clinic.AddressAr,
             clinic.Phone, clinic.Whatsapp,
+            clinic.Rating, clinic.ReviewCount, clinic.Verified,
             clinic.Palette,
             clinic.Specialties,
             clinic.Plan,
             hours = clinic.Hours.OrderBy(h => h.Day).Select(h => new { h.Day, h.Open, h.Close }),
             rooms = clinic.Rooms.Select(r => new { r.Id, r.NameEn, r.NameAr, r.Supports }),
+            branches = clinic.Branches.OrderBy(b => b.NameEn).Select(b => new
+            {
+                b.Id, b.NameEn, b.NameAr,
+                b.CityEn, b.CityAr, b.AreaEn, b.AreaAr,
+                b.AddressEn, b.AddressAr, b.Phone,
+                b.Lat, b.Lng, b.Active, b.CreatedAt,
+            }),
         });
     }
 

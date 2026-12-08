@@ -32,7 +32,14 @@ public class Clinic
     public ClinicPlan Plan { get; set; } = ClinicPlan.Starter;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // Reminder settings
+    public bool RemindersEnabled { get; set; } = false;
+    public int ReminderHour { get; set; } = 18;
+    public string ReminderTemplateEn { get; set; } = "Hi {client_name} 👋\n\nThis is a reminder for your appointment:\n📅 {date} at {time}\n💆 {service} with {employee}\n\nReply with:\n1️⃣ to confirm\n2️⃣ to cancel\n\n— {clinic_name}";
+    public string ReminderTemplateAr { get; set; } = "مرحباً {client_name} 👋\n\nتذكير بموعدك القادم:\n📅 {date} الساعة {time}\n💆 {service} مع {employee}\n\nرد بـ:\n1️⃣ للتأكيد\n2️⃣ للإلغاء\n\n— {clinic_name}";
+
     public ICollection<OpeningHours> Hours { get; set; } = [];
+    public ICollection<Branch> Branches { get; set; } = [];
     public ICollection<Room> Rooms { get; set; } = [];
     public ICollection<Employee> Employees { get; set; } = [];
     public ICollection<Service> Services { get; set; } = [];

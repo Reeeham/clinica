@@ -1,7 +1,12 @@
 using System.Text;
+using Clinica.Api.Infrastructure;
 using Clinica.Infrastructure.Auth;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Notifications;
 using Clinica.Infrastructure.Seed;
+using Clinica.Infrastructure.Services;
+using Clinica.Infrastructure.Tenancy;
+using Clinica.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -39,6 +44,7 @@ builder.Services.AddDbContext<ClinicaDbContext>(options =>
 // Auth
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -75,9 +81,13 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
-        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(SnakeCaseNamingPolicy.Instance));
     });
 builder.Services.AddEndpointsApiExplorer();
+
+// WhatsApp + Reminder services
+builder.Services.AddSingleton<IWhatsAppSender, TwilioWhatsAppSender>();
+builder.Services.AddHostedService<ReminderDispatcher>();
 
 // Swagger with JWT
 builder.Services.AddSwaggerGen(c =>
@@ -129,6 +139,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

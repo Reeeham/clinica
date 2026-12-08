@@ -28,6 +28,9 @@ namespace Clinica.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Channel")
                         .HasColumnType("integer");
 
@@ -35,7 +38,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
@@ -44,7 +47,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("EndsAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid?>("EntitlementId")
                         .HasColumnType("uuid");
@@ -59,6 +62,12 @@ namespace Clinica.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("ReminderStatus")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uuid");
 
@@ -72,12 +81,14 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("StartsAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("CustomerId");
 
@@ -85,18 +96,76 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasIndex("EntitlementId");
 
-                    b.HasIndex("Ref")
-                        .IsUnique();
-
                     b.HasIndex("RoomId");
 
                     b.HasIndex("ServiceId");
 
                     b.HasIndex("Status");
 
+                    b.HasIndex("ClinicId", "Ref")
+                        .IsUnique();
+
                     b.HasIndex("ClinicId", "StartsAt");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("Clinica.Domain.Entities.Branch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AddressAr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AddressEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AreaAr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AreaEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CityAr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CityEn")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<double>("Lat")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Lng")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId", "NameEn")
+                        .IsUnique();
+
+                    b.ToTable("Branches");
                 });
 
             modelBuilder.Entity("Clinica.Domain.Entities.Clinic", b =>
@@ -146,7 +215,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<double>("Lat")
                         .HasColumnType("double precision");
@@ -175,6 +244,20 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.Property<float>("Rating")
                         .HasColumnType("real");
+
+                    b.Property<int>("ReminderHour")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReminderTemplateAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReminderTemplateEn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("RemindersEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("ReviewCount")
                         .HasColumnType("integer");
@@ -224,7 +307,10 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text[]");
 
                     b.Property<DateTime?>("BirthDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("ClinicId")
                         .HasColumnType("uuid");
@@ -238,10 +324,10 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text[]");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("DeactivatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");
@@ -284,6 +370,8 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
                     b.HasIndex("ClinicId", "Phone")
                         .IsUnique();
 
@@ -299,7 +387,7 @@ namespace Clinica.Infrastructure.Migrations
                     b.Property<bool>("CanLogin")
                         .HasColumnType("boolean");
 
-                    b.Property<Guid>("ClinicId")
+                    b.Property<Guid?>("ClinicId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Color")
@@ -310,14 +398,14 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("HiredAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Initials")
                         .IsRequired()
@@ -364,9 +452,7 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClinicId");
-
-                    b.HasIndex("Email")
+                    b.HasIndex("ClinicId", "Email")
                         .IsUnique();
 
                     b.ToTable("Employees");
@@ -389,13 +475,13 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("PackageId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("PurchasedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -423,7 +509,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("DescriptionAr")
                         .IsRequired()
@@ -434,7 +520,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("EndsAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
@@ -451,7 +537,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("StartsAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("TitleAr")
                         .IsRequired()
@@ -472,9 +558,7 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClinicId");
-
-                    b.HasIndex("Code")
+                    b.HasIndex("ClinicId", "Code")
                         .IsUnique();
 
                     b.ToTable("Offers");
@@ -518,7 +602,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
@@ -551,7 +635,7 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("Ref")
+                    b.HasIndex("ClinicId", "Ref")
                         .IsUnique();
 
                     b.HasIndex("ClinicId", "Status");
@@ -569,7 +653,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("DescriptionAr")
                         .IsRequired()
@@ -649,7 +733,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
@@ -667,7 +751,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("PaidAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid?>("PayoutId")
                         .HasColumnType("uuid");
@@ -690,10 +774,10 @@ namespace Clinica.Infrastructure.Migrations
 
                     b.HasIndex("PayoutId");
 
-                    b.HasIndex("Ref")
-                        .IsUnique();
-
                     b.HasIndex("ClinicId", "PaidAt");
+
+                    b.HasIndex("ClinicId", "Ref")
+                        .IsUnique();
 
                     b.ToTable("Payments");
                 });
@@ -708,10 +792,10 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("ExpectedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<long>("Fees")
                         .HasColumnType("bigint");
@@ -723,10 +807,10 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("PeriodEnd")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("PeriodStart")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -736,6 +820,54 @@ namespace Clinica.Infrastructure.Migrations
                     b.HasIndex("ClinicId");
 
                     b.ToTable("Payouts");
+                });
+
+            modelBuilder.Entity("Clinica.Domain.Entities.Reminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ResponseAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("SentMessage")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("Status", "SentAt");
+
+                    b.ToTable("Reminders");
                 });
 
             modelBuilder.Entity("Clinica.Domain.Entities.Review", b =>
@@ -756,7 +888,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
@@ -833,7 +965,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Demand30d")
                         .HasColumnType("integer");
@@ -896,7 +1028,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
@@ -905,7 +1037,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("NextDueAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text");
@@ -923,7 +1055,7 @@ namespace Clinica.Infrastructure.Migrations
                         .HasColumnType("jsonb");
 
                     b.Property<DateTime>("PerformedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Reaction")
                         .IsRequired()
@@ -978,6 +1110,10 @@ namespace Clinica.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinica.Domain.Entities.Booking", b =>
                 {
+                    b.HasOne("Clinica.Domain.Entities.Branch", "Branch")
+                        .WithMany("Bookings")
+                        .HasForeignKey("BranchId");
+
                     b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
                         .WithMany("Bookings")
                         .HasForeignKey("ClinicId")
@@ -1012,6 +1148,8 @@ namespace Clinica.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Branch");
+
                     b.Navigation("Clinic");
 
                     b.Navigation("Customer");
@@ -1025,13 +1163,30 @@ namespace Clinica.Infrastructure.Migrations
                     b.Navigation("Service");
                 });
 
+            modelBuilder.Entity("Clinica.Domain.Entities.Branch", b =>
+                {
+                    b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
+                        .WithMany("Branches")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
             modelBuilder.Entity("Clinica.Domain.Entities.Customer", b =>
                 {
+                    b.HasOne("Clinica.Domain.Entities.Branch", "Branch")
+                        .WithMany("Customers")
+                        .HasForeignKey("BranchId");
+
                     b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
                         .WithMany("Customers")
                         .HasForeignKey("ClinicId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Branch");
 
                     b.Navigation("Clinic");
                 });
@@ -1040,9 +1195,7 @@ namespace Clinica.Infrastructure.Migrations
                 {
                     b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
                         .WithMany("Employees")
-                        .HasForeignKey("ClinicId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ClinicId");
 
                     b.Navigation("Clinic");
                 });
@@ -1187,6 +1340,33 @@ namespace Clinica.Infrastructure.Migrations
                     b.Navigation("Clinic");
                 });
 
+            modelBuilder.Entity("Clinica.Domain.Entities.Reminder", b =>
+                {
+                    b.HasOne("Clinica.Domain.Entities.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Clinica.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("Clinica.Domain.Entities.Review", b =>
                 {
                     b.HasOne("Clinica.Domain.Entities.Clinic", "Clinic")
@@ -1289,9 +1469,18 @@ namespace Clinica.Infrastructure.Migrations
                     b.Navigation("SessionRecord");
                 });
 
+            modelBuilder.Entity("Clinica.Domain.Entities.Branch", b =>
+                {
+                    b.Navigation("Bookings");
+
+                    b.Navigation("Customers");
+                });
+
             modelBuilder.Entity("Clinica.Domain.Entities.Clinic", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("Branches");
 
                     b.Navigation("Customers");
 

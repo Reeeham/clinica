@@ -8,6 +8,8 @@ public class Customer
     public Guid Id { get; set; }
     public Guid ClinicId { get; set; }
     public Clinic Clinic { get; set; } = default!;
+    public Guid? BranchId { get; set; }
+    public Branch? Branch { get; set; }
     public string NameEn { get; set; } = default!;
     public string NameAr { get; set; } = default!;
     public string Phone { get; set; } = default!;
@@ -57,6 +59,8 @@ public class Booking
     public string Ref { get; set; } = default!;
     public Guid ClinicId { get; set; }
     public Clinic Clinic { get; set; } = default!;
+    public Guid? BranchId { get; set; }
+    public Branch? Branch { get; set; }
     public Guid CustomerId { get; set; }
     public Customer Customer { get; set; } = default!;
     public Guid EmployeeId { get; set; }
@@ -76,6 +80,8 @@ public class Booking
     public int? SessionNumber { get; set; }
     public int? SessionTotal { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReminderSentAt { get; set; }
+    public ReminderStatus? ReminderStatus { get; set; }
 
     public SessionRecord? SessionRecord { get; set; }
     public Order? Order { get; set; }
@@ -102,5 +108,22 @@ public class SessionRecord
     public int? Satisfaction { get; set; }
     public DateTime? NextDueAt { get; set; }
     public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Reminder
+{
+    public Guid Id { get; set; }
+    public Guid ClinicId { get; set; }
+    public Clinic Clinic { get; set; } = default!;
+    public Guid BookingId { get; set; }
+    public Booking Booking { get; set; } = default!;
+    public Guid CustomerId { get; set; }
+    public Customer Customer { get; set; } = default!;
+    public string Phone { get; set; } = default!;
+    public string? SentMessage { get; set; }
+    public DateTime? SentAt { get; set; }
+    public ReminderStatus Status { get; set; } = ReminderStatus.Pending;
+    public DateTime? ResponseAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -3,6 +3,7 @@ using Clinica.Domain.Entities;
 using Clinica.Domain.Enums;
 using Clinica.Infrastructure.Auth;
 using Clinica.Infrastructure.Data;
+using Clinica.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,18 +13,19 @@ namespace Clinica.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/onboarding")]
-public class OnboardingController : ControllerBase
+public class OnboardingController : BaseController
 {
     private readonly ClinicaDbContext _db;
     private readonly IPasswordHasher _passwordHasher;
 
-    public OnboardingController(ClinicaDbContext db, IPasswordHasher passwordHasher)
+    public OnboardingController(ClinicaDbContext db, IPasswordHasher passwordHasher, ITenantContext tenant) : base(tenant)
     {
         _db = db;
         _passwordHasher = passwordHasher;
     }
 
     [HttpPost("create-clinic")]
+    [Authorize(Roles = "super_admin")]
     public async Task<ActionResult> CreateClinic([FromBody] CreateClinicDto dto)
     {
         if (await _db.Clinics.AnyAsync(c => c.Slug == dto.Slug))

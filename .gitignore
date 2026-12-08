@@ -11,7 +11,11 @@ yarn-error.log*
 .DS_Store
 .env
 .env.local
-.env*.local
+.env.*.local
+
+# local dev overrides (connect to prod DB from local machine)
+appsettings.*.local.json
+appsettings.Development.local.json
 coverage/
 .turbo/
 *.tsbuildinfo
