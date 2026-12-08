@@ -5,15 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Textarea, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
-import { createBookingAction } from "@/lib/mutations";
+import { createBookingAction, getCustomerEntitlementsAction } from "@/lib/mutations";
 import { CustomerCombobox } from "./CustomerCombobox";
-import type { CustomerData, EmployeeData, ServiceData, ClinicData } from "@/lib/api";
+import type { CustomerData, EmployeeData, ServiceData, ClinicData, BranchData } from "@/lib/api";
 
 const CHANNELS: { value: string; label: string }[] = [
-  { value: "WalkIn", label: "Walk-in" },
-  { value: "Phone", label: "Phone" },
-  { value: "App", label: "App" },
-  { value: "Instagram", label: "Instagram" },
+  { value: "walk_in", label: "Walk-in" },
+  { value: "phone", label: "Phone" },
+  { value: "app", label: "App" },
+  { value: "instagram", label: "Instagram" },
 ];
 
 export function BookingFormModal({
@@ -21,11 +21,13 @@ export function BookingFormModal({
   employees,
   services,
   rooms,
+  branches = [],
 }: {
   customers: CustomerData[];
   employees: EmployeeData[];
   services: ServiceData[];
   rooms: ClinicData["rooms"];
+  branches?: BranchData[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -36,13 +38,17 @@ export function BookingFormModal({
     employeeId: "",
     serviceId: "",
     roomId: "",
+    branchId: "",
     startsAt: "",
-    channel: "WalkIn",
+    channel: "walk_in",
     notes: "",
     useEntitlement: false,
+    entitlementId: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [entitlements, setEntitlements] = useState<Array<{ id: string; packageEn?: string; packageAr?: string; status: string; balance?: Array<{ serviceId: string; serviceNameEn?: string; remaining: number; total: number }> }>>([]);
+  const [loadingEntitlements, setLoadingEntitlements] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -56,14 +62,17 @@ export function BookingFormModal({
         employeeId: employees[0]?.id ?? "",
         serviceId: services[0]?.id ?? "",
         roomId: rooms[0]?.id ?? "",
+        branchId: searchParams.get("branch") ?? "",
         startsAt: localStr,
-        channel: "WalkIn",
+        channel: "walk_in",
         notes: "",
         useEntitlement: false,
+        entitlementId: "",
       });
       setError(null);
+      setEntitlements([]);
     }
-  }, [open, customers, employees, services, rooms]);
+  }, [open, customers, employees, services, rooms, searchParams]);
 
   const handleClose = () => {
     const params = new URLSearchParams(searchParams.toString());
@@ -72,10 +81,33 @@ export function BookingFormModal({
     router.push(qs ? `/bookings?${qs}` : "/bookings");
   };
 
+  useEffect(() => {
+    if (!form.customerId || !form.serviceId || !form.useEntitlement) {
+      setEntitlements([]);
+      setForm(f => ({ ...f, entitlementId: "" }));
+      return;
+    }
+    setLoadingEntitlements(true);
+    getCustomerEntitlementsAction(form.customerId, form.serviceId)
+      .then(res => {
+        if (res.ok) {
+          setEntitlements(res.entitlements);
+          if (res.entitlements.length > 0) {
+            setForm(f => ({ ...f, entitlementId: res.entitlements[0].id }));
+          }
+        }
+      })
+      .finally(() => setLoadingEntitlements(false));
+  }, [form.customerId, form.serviceId, form.useEntitlement]);
+
   const handleSubmit = async () => {
     setError(null);
     if (!form.customerId || !form.employeeId || !form.serviceId || !form.roomId || !form.startsAt) {
       setError("All fields are required");
+      return;
+    }
+    if (form.useEntitlement && !form.entitlementId) {
+      setError("Please select a package or uncheck \"Use Package\"");
       return;
     }
     setSaving(true);
@@ -89,6 +121,8 @@ export function BookingFormModal({
         channel: form.channel,
         notes: form.notes || null,
         useEntitlement: form.useEntitlement,
+        entitlementId: form.useEntitlement ? form.entitlementId : null,
+        branchId: form.branchId || null,
       });
       if (!result.ok) {
         setError(result.error ?? "Failed to create booking");
@@ -147,6 +181,14 @@ export function BookingFormModal({
             {rooms.map(r => <option key={r.id} value={r.id}>{r.nameEn}</option>)}
           </Select>
         </Field>
+        {branches.length > 0 ? (
+          <Field label="Branch">
+            <Select value={form.branchId} onChange={e => setForm({ ...form, branchId: e.target.value })}>
+              <option value="">No branch</option>
+              {branches.map(b => <option key={b.id} value={b.id}>{b.nameEn}</option>)}
+            </Select>
+          </Field>
+        ) : null}
         <Field label="Start Time" required>
           <Input type="datetime-local" value={form.startsAt} onChange={e => setForm({ ...form, startsAt: e.target.value })} />
         </Field>
@@ -155,17 +197,40 @@ export function BookingFormModal({
             {CHANNELS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Select>
         </Field>
-        <Field label="Use Package Entitlement" className="sm:col-span-2">
+        <Field label="Use Package" className="sm:col-span-2">
           <label className="flex items-center gap-2 pt-2">
             <input
               type="checkbox"
               checked={form.useEntitlement}
-              onChange={e => setForm({ ...form, useEntitlement: e.target.checked })}
+              onChange={e => setForm({ ...form, useEntitlement: e.target.checked, entitlementId: "" })}
               className="h-4 w-4 rounded border-line-strong"
             />
-            <span className="text-sm text-ink-3">Deduct from a pre-paid package (price = 0)</span>
+            <span className="text-sm text-ink-3">Book from a pre-paid package (price = 0)</span>
           </label>
         </Field>
+        {form.useEntitlement ? (
+          <Field label="Select Package" className="sm:col-span-2">
+            {loadingEntitlements ? (
+              <p className="text-sm text-ink-3">Loading packages…</p>
+            ) : entitlements.length === 0 ? (
+              <p className="text-sm text-ink-3">No active packages with remaining sessions for this service.</p>
+            ) : (
+              <Select value={form.entitlementId} onChange={e => setForm({ ...form, entitlementId: e.target.value })}>
+                {entitlements.map(ent => {
+                  const balItem = ent.balance?.find(b => b.serviceId === form.serviceId);
+                  const remaining = balItem?.remaining ?? 0;
+                  const total = balItem?.total ?? 0;
+                  const name = ent.packageEn ?? "Package";
+                  return (
+                    <option key={ent.id} value={ent.id}>
+                      {name} — {remaining}/{total} sessions remaining
+                    </option>
+                  );
+                })}
+              </Select>
+            )}
+          </Field>
+        ) : null}
         <Field label="Notes" className="sm:col-span-2">
           <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
         </Field>

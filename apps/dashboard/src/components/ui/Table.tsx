@@ -1,9 +1,9 @@
-import type { ReactNode, ThHTMLAttributes, TdHTMLAttributes } from "react";
+import type { ReactNode, CSSProperties, ThHTMLAttributes, TdHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export function TableWrap({ children, className }: { children: ReactNode; className?: string }) {
+export function TableWrap({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <div className={cn("scroll-thin w-full overflow-x-auto", className)}>
+    <div className={cn("scroll-thin w-full overflow-x-auto", className)} style={style}>
       <table className="w-full min-w-full border-collapse text-sm">{children}</table>
     </div>
   );
@@ -11,7 +11,7 @@ export function TableWrap({ children, className }: { children: ReactNode; classN
 
 export function THead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-line bg-raised/70">
+    <thead className="border-b border-line bg-raised/70 sticky top-0 z-10">
       <tr>{children}</tr>
     </thead>
   );
@@ -57,7 +57,7 @@ export function TR({
     <tr
       className={cn(
         "group/row",
-        interactive && "transition-colors hover:bg-brand-softer/70",
+        interactive && "relative cursor-pointer transition-colors hover:bg-brand-softer/70",
         className,
       )}
     >

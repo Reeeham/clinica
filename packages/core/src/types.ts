@@ -73,7 +73,8 @@ export type EmployeeRole =
   | "manager"
   | "receptionist"
   | "doctor"
-  | "therapist";
+  | "therapist"
+  | "super_admin";
 
 export type EmployeeStatus = "active" | "on_leave" | "inactive";
 

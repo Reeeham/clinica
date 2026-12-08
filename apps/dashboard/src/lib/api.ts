@@ -1,7 +1,10 @@
 import { apiFetch, apiPost, apiPut, apiPatch, apiDelete } from "./api-client";
 import { getToken } from "./auth-actions";
 
-async function authHeaders(): Promise<{ token?: string }> {
+async function authHeaders(): Promise<{ token?: string; headers?: Record<string, string> }> {
+  // Server-only: this module is intended to be used via server actions or server components.
+  // Do not import next/headers here to keep the module importable; callers that need X-Clinic-Id
+  // should pass it explicitly or set the cookie via client and a server action can read it.
   const token = await getToken();
   return token ? { token } : {};
 }
@@ -32,6 +35,26 @@ export interface ClinicData {
   plan: string;
   hours: { day: number; open: string | null; close: string | null }[];
   rooms: { id: string; nameEn: string; nameAr: string; supports: string[] }[];
+  branches: BranchData[];
+}
+
+export interface BranchData {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  cityEn: string | null;
+  cityAr: string | null;
+  areaEn: string | null;
+  areaAr: string | null;
+  addressEn: string | null;
+  addressAr: string | null;
+  phone: string | null;
+  lat: number;
+  lng: number;
+  active: boolean;
+  createdAt: string;
+  customerCount?: number;
+  bookingCount?: number;
 }
 
 export interface EmployeeData {
@@ -73,6 +96,9 @@ export interface CustomerData {
   createdAt: string;
   color: string;
   initials: string;
+  branchId: string | null;
+  branchNameEn: string | null;
+  branchNameAr: string | null;
 }
 
 export interface BookingData {
@@ -92,6 +118,9 @@ export interface BookingData {
   sessionNumber: number | null;
   sessionTotal: number | null;
   createdAt: string;
+  branchId: string | null;
+  branchNameEn: string | null;
+  branchNameAr: string | null;
 }
 
 export interface ServiceData {
@@ -229,13 +258,13 @@ export async function deleteBooking(id: string) {
   await apiDelete(`/bookings/${id}`, auth.token);
 }
 
-export async function fetchCustomers(params: Record<string, string | undefined> = {}) {
+export async function fetchCustomers(params: Record<string, string | undefined>) {
   const auth = await authHeaders();
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
-    if (v != null) query.set(k, v);
+    if (v != null) query.set(k, String(v));
   }
-  return apiFetch<{ items: CustomerData[]; total: number; page: number; pageSize: number }>(`/customers?${query}`, auth);
+  return apiFetch<{ items: Array<CustomerData & { visits: number; lastVisit: string | null; nextVisit: string | null; lifetimeValue: number; activePackages: number }>; total: number; page: number; pageSize: number }>(`/customers?${query}`, auth);
 }
 
 export async function fetchCustomerById(id: string) {
@@ -447,4 +476,83 @@ export async function createRoom(body: Record<string, unknown>) {
 export async function deleteRoom(id: string) {
   const auth = await authHeaders();
   await apiDelete(`/settings/rooms/${id}`, auth.token);
+}
+
+// ─── Branches ───
+
+export async function fetchBranches(active?: boolean) {
+  const auth = await authHeaders();
+  const query = active != null ? `?active=${active}` : "";
+  return apiFetch<{ items: BranchData[] }>(`/branches${query}`, auth);
+}
+
+export async function createBranch(body: Record<string, unknown>) {
+  const auth = await authHeaders();
+  return apiPost<BranchData>(`/branches`, body, auth.token);
+}
+
+export async function updateBranch(id: string, body: Record<string, unknown>) {
+  const auth = await authHeaders();
+  return apiPut<BranchData>(`/branches/${id}`, body, auth.token);
+}
+
+export async function deleteBranch(id: string) {
+  const auth = await authHeaders();
+  await apiDelete(`/branches/${id}`, auth.token);
+}
+
+export interface ReminderSettingsData {
+  remindersEnabled: boolean;
+  reminderHour: number;
+  reminderTemplateEn: string;
+  reminderTemplateAr: string;
+}
+
+export async function fetchReminderSettings() {
+  const auth = await authHeaders();
+  return apiFetch<ReminderSettingsData>(`/reminders/settings`, auth);
+}
+
+export async function updateReminderSettings(body: Partial<ReminderSettingsData>) {
+  const auth = await authHeaders();
+  await apiPut(`/reminders/settings`, body, auth.token);
+}
+
+export async function dispatchReminders() {
+  const auth = await authHeaders();
+  return apiPost<{ sent: number; skipped: number; failed: number }>(`/reminders/dispatch`, {}, auth.token);
+}
+
+// ─── Admin (super admin only) ───
+
+export interface AdminClinicData {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  cityEn: string;
+  cityAr: string;
+  areaEn: string;
+  areaAr: string;
+  phone: string;
+  whatsapp: string;
+  verified: boolean;
+  plan: string;
+  rating: number;
+  reviewCount: number;
+  createdAt: string;
+  ownerCount: number;
+  customerCount: number;
+  bookingCount: number;
+}
+
+export async function fetchAdminClinics(search?: string) {
+  const auth = await authHeaders();
+  const query = search ? `?search=${encodeURIComponent(search)}` : "";
+  return apiFetch<{ items: AdminClinicData[]; total: number; page: number; pageSize: number }>(`/admin/clinics${query}`, auth);
+}
+
+export async function createClinic(body: Record<string, unknown>) {
+  const auth = await authHeaders();
+  return apiPost<{ clinicId: string; clinicSlug: string; message: string }>(`/onboarding/create-clinic`, body, auth.token);
 }

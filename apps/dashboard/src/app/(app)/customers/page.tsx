@@ -19,7 +19,7 @@ import { L } from "@/lib/i18n";
 import { getTranslator } from "@/lib/locale";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
-import { getCustomers } from "@/lib/data";
+import { getCustomers, getBranches } from "@/lib/data";
 import { CustomerFormModal } from "@/components/customers/CustomerFormModal";
 
 export default async function CustomersPage({
@@ -33,23 +33,28 @@ export default async function CustomersPage({
   const statusParam = typeof params.status === "string" ? params.status : "all";
   const searchParam = typeof params.search === "string" ? params.search : undefined;
   const sourceParam = typeof params.source === "string" ? params.source : undefined;
+  const branchParam = typeof params.branch === "string" ? params.branch : undefined;
 
   const apiParams: Record<string, string | undefined> = { pageSize: "100" };
   if (searchParam) apiParams.search = searchParam;
   if (sourceParam) apiParams.source = sourceParam;
+  if (branchParam) apiParams.branchId = branchParam;
   if (statusParam === "active") apiParams.status = "active";
   else if (statusParam === "lapsed") { apiParams.status = "all"; apiParams.filter = "lapsed"; }
   else if (statusParam === "new") { apiParams.status = "all"; apiParams.filter = "new"; }
   else apiParams.status = "all";
 
-  const customersData = await getCustomers(apiParams);
+  const [customersData, branchesData] = await Promise.all([
+    getCustomers(apiParams),
+    getBranches(),
+  ]);
   const rows = customersData.items.map((c) => ({
     customer: c,
-    visits: 0,
-    lastVisit: null as string | null,
-    nextVisit: null as string | null,
-    lifetimeValue: 0,
-    activePackages: 0,
+    visits: c.visits ?? 0,
+    lastVisit: c.lastVisit ?? null,
+    nextVisit: c.nextVisit ?? null,
+    lifetimeValue: c.lifetimeValue ?? 0,
+    activePackages: c.activePackages ?? 0,
   }));
 
   const statusTabs = [
@@ -103,6 +108,34 @@ export default async function CustomersPage({
         ))}
       </div>
 
+      {branchesData.items.length > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Link
+            href={buildFilter(params, { branch: undefined })}
+            className={cn(
+              "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+              !branchParam ? "bg-brand-soft text-brand-ink" : "text-ink-3 hover:bg-ink/[0.04]",
+            )}
+          >
+            {t("common.allBranches")}
+          </Link>
+          {branchesData.items.map((branch) => (
+            <Link
+              key={branch.id}
+              href={buildFilter(params, { branch: branch.id })}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                branchParam === branch.id
+                  ? "bg-brand-soft text-brand-ink"
+                  : "text-ink-3 hover:bg-ink/[0.04]",
+              )}
+            >
+              {locale === "ar" ? branch.nameAr : branch.nameEn}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       <Card flush>
         {rows.length === 0 ? (
           <EmptyState
@@ -115,6 +148,7 @@ export default async function CustomersPage({
             <THead>
               <TH>{t("common.client")}</TH>
               <TH className="hidden sm:table-cell">{t("common.phone")}</TH>
+              <TH className="hidden md:table-cell">{t("common.branch")}</TH>
               <TH className="hidden md:table-cell">{t("customers.col.visits")}</TH>
               <TH className="hidden lg:table-cell">{t("customers.col.lastVisit")}</TH>
               <TH className="hidden lg:table-cell">{t("customers.col.nextVisit")}</TH>
@@ -129,7 +163,7 @@ export default async function CustomersPage({
                     <TD>
                       <Link
                         href={`/customers/${customer.id}`}
-                        className="flex items-center gap-2.5 rounded-md py-0.5 transition-colors hover:text-brand"
+                        className="flex items-center gap-2.5 rounded-md py-0.5 transition-colors hover:text-brand after:absolute after:inset-0"
                       >
                         <Avatar initials={customer.initials} color={customer.color} size="sm" />
                         <div className="min-w-0">
@@ -146,6 +180,15 @@ export default async function CustomersPage({
                       <span className="text-xs tabular-nums text-ink-3">
                         {formatPhone(customer.phone)}
                       </span>
+                    </TD>
+                    <TD className="hidden md:table-cell">
+                      {customer.branchNameEn || customer.branchNameAr ? (
+                        <span className="text-xs text-ink-2">
+                          {locale === "ar" ? customer.branchNameAr : customer.branchNameEn}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink-4">{t("common.noBranch")}</span>
+                      )}
                     </TD>
                     <TD className="hidden md:table-cell">
                       <span className="text-[0.8125rem] tabular-nums text-ink-2">{row.visits}</span>
@@ -198,7 +241,7 @@ export default async function CustomersPage({
         </p>
       ) : null}
 
-      <CustomerFormModal />
+      <CustomerFormModal branches={branchesData.items} />
     </>
   );
 }

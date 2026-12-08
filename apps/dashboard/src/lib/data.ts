@@ -20,6 +20,7 @@ import {
   fetchCustomerById,
   fetchEmployeeById,
   fetchSessions,
+  fetchBranches,
   type BookingData,
   type CustomerData,
   type EmployeeData,
@@ -30,7 +31,9 @@ import {
   type PayoutData,
   type SessionRecordData,
   type ClinicData,
+  type BranchData,
 } from "./api";
+import { getToken } from "./auth-actions";
 
 // These adapters bridge the API responses to the shapes the UI components expect.
 // This allows us to keep the existing UI while data comes from the real backend.
@@ -98,7 +101,7 @@ export const getCustomers = cache(async (params: Record<string, string | undefin
   try {
     return await fetchCustomers(params);
   } catch {
-    return { items: [] as CustomerData[], total: 0, page: 1, pageSize: 50 };
+    return { items: [] as Array<CustomerData & { visits: number; lastVisit: string | null; nextVisit: string | null; lifetimeValue: number; activePackages: number }>, total: 0, page: 1, pageSize: 50 };
   }
 });
 
@@ -174,6 +177,25 @@ export const getClinicSettings = cache(async () => {
   }
 });
 
+export const getBranches = cache(async (active?: boolean) => {
+  try {
+    return await fetchBranches(active);
+  } catch {
+    return { items: [] as BranchData[] };
+  }
+});
+
+export async function getCurrentRole(): Promise<string | null> {
+  const token = await getToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64").toString());
+    return payload.role ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const getCustomerDetail = cache(async (id: string) => {
   try {
     return await fetchCustomerById(id);
@@ -208,4 +230,5 @@ export type {
   PaymentData,
   PayoutData,
   ClinicData,
+  BranchData,
 };

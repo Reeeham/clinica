@@ -49,11 +49,15 @@ const NAV: { group: DictKey; items: NavItem[] }[] = [
     group: "nav.group.business",
     items: [
       { href: "/catalog", key: "nav.catalog", icon: Sparkles },
+      { href: "/branches", key: "nav.branches", icon: Building2 },
       { href: "/billing", key: "nav.billing", icon: Wallet },
-      { href: "/onboarding", key: "nav.onboarding", icon: Building2 },
       { href: "/settings", key: "nav.settings", icon: Settings2 },
     ],
   },
+];
+
+const ADMIN_NAV: NavItem[] = [
+  { href: "/admin/clinics", key: "nav.admin.clinics" as DictKey, icon: Building2 },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -65,12 +69,14 @@ export function Sidebar({
   clinicName,
   clinicArea,
   plan,
+  role,
   onNavigate,
   mobile = false,
 }: {
   clinicName: string;
   clinicArea: string;
   plan: string;
+  role?: string;
   onNavigate?: () => void;
   mobile?: boolean;
 }) {
@@ -210,6 +216,51 @@ export function Sidebar({
             </ul>
           </div>
         ))}
+
+        {role === "super_admin" ? (
+          <div className="mb-4 last:mb-0 border-t border-line pt-3">
+            {!narrow ? (
+              <p className="mb-1.5 px-2 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-4">
+                Admin
+              </p>
+            ) : null}
+            <ul className="space-y-0.5">
+              {ADMIN_NAV.map((item) => {
+                const active = isActive(pathname, item.href);
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      title={narrow ? "Clinics" : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "group relative flex items-center gap-2.5 rounded-lg text-[0.8125rem] font-medium transition-colors",
+                        narrow ? "h-10 justify-center" : "h-9 px-2.5",
+                        active
+                          ? "bg-brand-soft text-brand-ink"
+                          : "text-ink-2 hover:bg-ink/[0.045] hover:text-ink",
+                      )}
+                    >
+                      {active ? (
+                        <span className="absolute -start-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-e-full bg-brand" />
+                      ) : null}
+                      <Icon
+                        className={cn(
+                          "h-[1.15rem] w-[1.15rem] shrink-0",
+                          active ? "text-brand" : "text-ink-3 group-hover:text-ink-2",
+                        )}
+                        strokeWidth={1.8}
+                      />
+                      {!narrow ? <span className="truncate">Clinics</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </nav>
     </aside>
   );

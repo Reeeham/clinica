@@ -2,16 +2,18 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5100/api";
 
 type FetchOptions = RequestInit & {
   token?: string;
+  headers?: Record<string, string>;
 };
 
 export async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
 ): Promise<T> {
-  const { token, ...init } = options;
+  const { token, headers: extraHeaders, ...init } = options;
+  const baseHeaders = (options.headers as Record<string, string>) ?? {};
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(init.headers as Record<string, string>),
+    ...baseHeaders,
   };
 
   if (token) {
@@ -20,13 +22,17 @@ export async function apiFetch<T>(
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers,
+    headers: { ...headers, ...(extraHeaders ?? {}) },
     cache: "no-store",
   });
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(error.error ?? `API error: ${res.status}`);
+  }
+
+  if (res.status === 204 || res.headers.get("content-length") === "0") {
+    return undefined as T;
   }
 
   return res.json() as Promise<T>;

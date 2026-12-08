@@ -23,12 +23,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { Stat } from "@/components/ui/Stat";
 import { StatusBadge } from "@/components/domain/StatusBadge";
+import { StatusMenu } from "@/components/domain/StatusMenu";
 import { CustomerDetailLayout } from "@/components/customers/CustomerDetailLayout";
 import { L } from "@/lib/i18n";
 import { getTranslator } from "@/lib/locale";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
-import { getCustomerDetail, getEmployees, getServices } from "@/lib/data";
+import { getCustomerDetail } from "@/lib/data";
 
 export default async function CustomerDetailPage({
   params,
@@ -38,16 +39,10 @@ export default async function CustomerDetailPage({
   const { id } = await params;
   const { locale, t } = await getTranslator();
 
-  const [detail, employeesData, servicesData] = await Promise.all([
-    getCustomerDetail(id),
-    getEmployees(),
-    getServices(),
-  ]);
+  const detail = await getCustomerDetail(id);
   if (!detail) notFound();
 
   const { customer, stats, bookings, entitlements } = detail;
-  const employeeMap = new Map(employeesData.items.map((e) => [e.id, e]));
-  const serviceMap = new Map(servicesData.items.map((s) => [s.id, s]));
 
   const visits = (stats as { visits?: number }).visits ?? bookings.filter((b) => b.status === "completed").length;
   const lifetimeValue = (stats as { lifetimeValue?: number }).lifetimeValue ?? 0;
@@ -172,8 +167,8 @@ export default async function CustomerDetailPage({
               <CardBody dense>
                 {(() => {
                   const booking = bookings.find((b) => b.startsAt === nextVisit);
-                  const service = booking ? serviceMap.get(booking.serviceId) : undefined;
-                  const employee = booking ? employeeMap.get(booking.employeeId) : undefined;
+                  const service = booking ? { nameEn: (booking as any).serviceNameEn, nameAr: (booking as any).serviceNameAr } : undefined;
+                  const employee = booking ? { nameEn: (booking as any).employeeNameEn, nameAr: (booking as any).employeeNameAr } : undefined;
                   return (
                     <div className="flex items-center gap-3">
                       <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-soft text-brand">
@@ -203,8 +198,8 @@ export default async function CustomerDetailPage({
             ) : (
               <div className="divide-y divide-line">
                 {bookings.slice(0, 8).map((booking) => {
-                  const service = serviceMap.get(booking.serviceId);
-                  const employee = employeeMap.get(booking.employeeId);
+                  const service = { nameEn: (booking as any).serviceNameEn, nameAr: (booking as any).serviceNameAr };
+                  const employee = { nameEn: (booking as any).employeeNameEn, nameAr: (booking as any).employeeNameAr };
                   return (
                     <Link
                       key={booking.id}
@@ -227,7 +222,7 @@ export default async function CustomerDetailPage({
                           {employee ? (locale === "ar" ? employee.nameAr : employee.nameEn) : t("common.unassigned")}
                         </p>
                       </div>
-                      <StatusBadge status={booking.status as "pending" | "confirmed" | "checked_in" | "in_progress" | "completed" | "no_show" | "cancelled"} locale={locale} size="sm" />
+                      <StatusMenu bookingId={booking.id} status={booking.status as "pending" | "confirmed" | "checked_in" | "in_progress" | "completed" | "no_show" | "cancelled"} locale={locale} size="sm" />
                     </Link>
                   );
                 })}
@@ -240,28 +235,49 @@ export default async function CustomerDetailPage({
               <CardHeader title={t("customers.tab.packages")} dense />
               <div className="divide-y divide-line">
                 {entitlements.map((ent) => {
-                  const entTyped = ent as { id: string; packageId: string; status: string; expiresAt: string; balance?: Array<{ serviceId: string; total: number; used: number }> };
-                  const used = entTyped.balance?.reduce((a, b) => a + b.used, 0) ?? 0;
-                  const total = entTyped.balance?.reduce((a, b) => a + b.total, 0) ?? 0;
-                  const remaining = total - used;
+                  const entTyped = ent as {
+                    id: string;
+                    packageId: string;
+                    packageEn?: string;
+                    packageAr?: string;
+                    status: string;
+                    expiresAt: string;
+                    balance?: Array<{ serviceId: string; serviceNameEn?: string; serviceNameAr?: string; remaining: number; total: number }>;
+                  };
+                  const totalRemaining = entTyped.balance?.reduce((a, b) => a + b.remaining, 0) ?? 0;
+                  const totalSessions = entTyped.balance?.reduce((a, b) => a + b.total, 0) ?? 0;
                   return (
                     <div key={entTyped.id} className="px-4 py-3">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-[0.8125rem] font-medium text-ink">
-                          {locale === "ar" ? "باقة" : "Package"}
+                          {locale === "ar" ? (entTyped.packageAr ?? entTyped.packageEn ?? "باقة") : (entTyped.packageEn ?? "Package")}
                         </p>
                         <Badge tone="neutral" size="sm">
                           {L(entitlementStatusLabel[entTyped.status as keyof typeof entitlementStatusLabel] ?? { en: entTyped.status, ar: entTyped.status }, locale)}
                         </Badge>
                       </div>
-                      <div className="mt-2 flex items-center gap-3">
+                      <div className="mt-1 flex items-center gap-3">
                         <span className="text-2xs text-ink-3">
-                          {t("customers.remaining", { count: remaining })}
+                          {totalRemaining} / {totalSessions} sessions remaining
                         </span>
                         <span className="ms-auto text-2xs text-ink-4">
                           {t("customers.expires", { date: formatDate(entTyped.expiresAt, locale) })}
                         </span>
                       </div>
+                      {entTyped.balance && entTyped.balance.length > 0 ? (
+                        <div className="mt-2 space-y-1">
+                          {entTyped.balance.map((b, i) => (
+                            <div key={i} className="flex items-center justify-between gap-2 text-2xs">
+                              <span className="text-ink-3">
+                                {locale === "ar" ? (b.serviceNameAr ?? b.serviceNameEn ?? "—") : (b.serviceNameEn ?? "—")}
+                              </span>
+                              <span className="tabular-nums text-ink-2">
+                                {b.remaining} / {b.total}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

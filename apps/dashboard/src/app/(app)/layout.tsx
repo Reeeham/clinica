@@ -12,20 +12,27 @@ import {
   getPackages,
   getTodaySnapshot,
   getOutstanding,
+  getCurrentRole,
 } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getTranslator();
 
-  const [clinic, employeesData, customersData, servicesData, packagesData, snapshot, outstandingData] = await Promise.all([
-    getClinicSettings(),
-    getEmployees(),
-    getCustomers(),
-    getServices(),
-    getPackages(),
-    getTodaySnapshot(),
-    getOutstanding(),
-  ]);
+  const role = await getCurrentRole();
+  const isSuperAdmin = role === "super_admin";
+
+  // Super admin doesn't belong to a clinic, so skip clinic-scoped data
+  const [clinic, employeesData, customersData, servicesData, packagesData, snapshot, outstandingData] = isSuperAdmin
+    ? [null, { items: [] }, { items: [] }, { items: [] }, { items: [] }, null, { items: [] }]
+    : await Promise.all([
+        getClinicSettings(),
+        getEmployees(),
+        getCustomers(),
+        getServices(),
+        getPackages(),
+        getTodaySnapshot(),
+        getOutstanding(),
+      ]);
 
   const owner = employeesData.items[0];
 
@@ -102,20 +109,30 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           clinicName={clinic ? (locale === "ar" ? clinic.nameAr : clinic.nameEn) : "Clinica"}
           clinicArea={clinic ? (locale === "ar" ? clinic.areaAr : clinic.areaEn) : ""}
           plan={clinic?.plan ?? "starter"}
+          role={role ?? undefined}
         />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           user={{
-            name: owner ? (locale === "ar" ? owner.nameAr : owner.nameEn) : "",
-            role: owner ? L(employeeRoleLabel[owner.role as keyof typeof employeeRoleLabel], locale) : "",
-            initials: owner?.initials ?? "",
-            color: owner?.color ?? "#7A2F5F",
+            name: owner
+              ? (locale === "ar" ? owner.nameAr : owner.nameEn)
+              : isSuperAdmin
+                ? "Super Admin"
+                : "",
+            role: owner
+              ? L(employeeRoleLabel[owner.role as keyof typeof employeeRoleLabel], locale)
+              : isSuperAdmin
+                ? "Super Admin"
+                : "",
+            initials: owner?.initials ?? (isSuperAdmin ? "SA" : ""),
+            color: owner?.color ?? "#1a1a1a",
           }}
           clinicName={clinic ? (locale === "ar" ? clinic.nameAr : clinic.nameEn) : "Clinica"}
           clinicArea={clinic ? (locale === "ar" ? clinic.areaAr : clinic.areaEn) : ""}
           plan={clinic?.plan ?? "starter"}
+          role={role ?? undefined}
           paletteItems={paletteItems}
           dateLabel={formatDateLong(todayISO(), locale)}
           alerts={alerts}

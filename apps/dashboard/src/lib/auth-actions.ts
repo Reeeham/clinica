@@ -34,6 +34,7 @@ export async function loginAction(formData: FormData) {
     return { error: "Email and password are required" };
   }
 
+  let isSuperAdmin = false;
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5100/api"}/auth/login`,
@@ -51,11 +52,12 @@ export async function loginAction(formData: FormData) {
 
     const data = await res.json();
     await setToken(data.token);
+    isSuperAdmin = data.role === "super_admin";
   } catch {
     return { error: "Unable to connect to the server" };
   }
 
-  redirect("/");
+  redirect(isSuperAdmin ? "/admin/clinics" : "/");
 }
 
 export async function logoutAction() {
@@ -64,6 +66,7 @@ export async function logoutAction() {
 }
 
 export async function demoLoginAction() {
+  let isSuperAdmin = false;
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5100/api"}/auth/login`,
@@ -81,9 +84,10 @@ export async function demoLoginAction() {
 
     const data = await res.json();
     await setToken(data.token);
+    isSuperAdmin = data.role === "super_admin";
   } catch {
     return { error: "Unable to connect to the server" };
   }
 
-  redirect("/");
+  redirect(isSuperAdmin ? "/admin/clinics" : "/");
 }

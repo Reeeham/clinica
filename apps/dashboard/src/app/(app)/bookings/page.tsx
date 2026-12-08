@@ -15,12 +15,13 @@ import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
 import { TabLinks } from "@/components/ui/Tabs";
 import { StatusBadge, ChannelBadge } from "@/components/domain/StatusBadge";
+import { StatusMenu } from "@/components/domain/StatusMenu";
 import { L } from "@/lib/i18n";
 import { getTranslator } from "@/lib/locale";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
-import { getBookings, getCustomers, getEmployees, getServices, getClinicSettings } from "@/lib/data";
-import type { BookingData, CustomerData, EmployeeData, ServiceData, ClinicData } from "@/lib/data";
+import { getBookings, getCustomers, getEmployees, getServices, getClinicSettings, getBranches } from "@/lib/data";
+import type { BookingData, CustomerData, EmployeeData, ServiceData, ClinicData, BranchData } from "@/lib/data";
 import { BookingFormModal } from "@/components/bookings/BookingFormModal";
 
 export default async function BookingsPage({
@@ -36,6 +37,7 @@ export default async function BookingsPage({
   const searchParam = typeof params.search === "string" ? params.search : undefined;
   const channelParam = typeof params.channel === "string" ? params.channel : undefined;
   const employeeParam = typeof params.employee === "string" ? params.employee : undefined;
+  const branchParam = typeof params.branch === "string" ? params.branch : undefined;
 
   const today = todayISO();
 
@@ -43,16 +45,18 @@ export default async function BookingsPage({
   if (statusParam) apiParams.status = statusParam;
   if (searchParam) apiParams.search = searchParam;
   if (employeeParam) apiParams.employeeId = employeeParam;
+  if (branchParam) apiParams.branchId = branchParam;
   if (rangeParam === "today") apiParams.date = today;
   else if (rangeParam === "past") apiParams.to = today;
   else if (rangeParam === "upcoming") apiParams.from = today;
 
-  const [bookingsData, customersData, employeesData, servicesData, clinicData] = await Promise.all([
+  const [bookingsData, customersData, employeesData, servicesData, clinicData, branchesData] = await Promise.all([
     getBookings(apiParams),
     getCustomers(),
     getEmployees(),
     getServices(),
     getClinicSettings(),
+    getBranches(),
   ]);
 
   const result = bookingsData.items;
@@ -123,6 +127,34 @@ export default async function BookingsPage({
         ))}
       </div>
 
+      {branchesData.items.length > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Link
+            href={buildFilter(params, { branch: undefined })}
+            className={cn(
+              "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+              !branchParam ? "bg-brand-soft text-brand-ink" : "text-ink-3 hover:bg-ink/[0.04]",
+            )}
+          >
+            {t("common.allBranches")}
+          </Link>
+          {branchesData.items.map((branch) => (
+            <Link
+              key={branch.id}
+              href={buildFilter(params, { branch: branch.id })}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                branchParam === branch.id
+                  ? "bg-brand-soft text-brand-ink"
+                  : "text-ink-3 hover:bg-ink/[0.04]",
+              )}
+            >
+              {locale === "ar" ? branch.nameAr : branch.nameEn}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       <Card flush>
         {result.length === 0 ? (
           <EmptyState
@@ -131,12 +163,13 @@ export default async function BookingsPage({
             hint={t("bookings.emptyHint")}
           />
         ) : (
-          <TableWrap>
+          <TableWrap className="scroll-thin" style={{ maxHeight: '70vh', minHeight: '300px', overflowY: 'auto' }}>
             <THead>
               <TH>{t("common.time")}</TH>
               <TH>{t("common.client")}</TH>
               <TH>{t("common.service")}</TH>
               <TH className="hidden md:table-cell">{t("common.staff")}</TH>
+              <TH className="hidden lg:table-cell">{t("common.branch")}</TH>
               <TH className="hidden lg:table-cell">{t("common.room")}</TH>
               <TH align="end" className="hidden lg:table-cell">{t("common.price")}</TH>
               <TH className="hidden sm:table-cell">{t("common.channel")}</TH>
@@ -163,7 +196,7 @@ export default async function BookingsPage({
                     <TD>
                       <Link
                         href={`/customers/${booking.customerId}`}
-                        className="flex items-center gap-2 rounded-md py-0.5 transition-colors hover:text-brand"
+                        className="flex items-center gap-2 rounded-md py-0.5 transition-colors hover:text-brand after:absolute after:inset-0"
                       >
                         {customer ? (
                           <Avatar initials={customer.initials} color={customer.color} size="xs" />
@@ -199,6 +232,15 @@ export default async function BookingsPage({
                       )}
                     </TD>
                     <TD className="hidden lg:table-cell">
+                      {booking.branchNameEn || booking.branchNameAr ? (
+                        <span className="text-xs text-ink-3">
+                          {locale === "ar" ? booking.branchNameAr : booking.branchNameEn}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink-4">—</span>
+                      )}
+                    </TD>
+                    <TD className="hidden lg:table-cell">
                       <span className="text-xs text-ink-3">{room ? (locale === "ar" ? room.nameAr : room.nameEn) : "—"}</span>
                     </TD>
                     <TD align="end" className="hidden lg:table-cell">
@@ -214,7 +256,7 @@ export default async function BookingsPage({
                       <ChannelBadge channel={booking.channel as "app" | "walk_in" | "phone" | "instagram"} locale={locale} />
                     </TD>
                     <TD>
-                      <StatusBadge status={booking.status as "pending" | "confirmed" | "checked_in" | "in_progress" | "completed" | "no_show" | "cancelled"} locale={locale} size="sm" />
+                      <StatusMenu bookingId={booking.id} status={booking.status as BookingStatus} locale={locale} size="sm" />
                     </TD>
                   </TR>
                 );
@@ -235,6 +277,7 @@ export default async function BookingsPage({
         employees={employeesData.items}
         services={servicesData.items}
         rooms={clinicData?.rooms ?? []}
+        branches={branchesData.items}
       />
     </>
   );

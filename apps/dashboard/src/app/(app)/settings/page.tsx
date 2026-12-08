@@ -34,6 +34,7 @@ export default async function SettingsPage({
     { href: "/settings?tab=hours", label: t("settings.tab.hours"), active: tabParam === "hours" },
     { href: "/settings?tab=rooms", label: t("settings.tab.rooms"), active: tabParam === "rooms" },
     { href: "/settings?tab=app", label: t("settings.tab.app"), active: tabParam === "app" },
+    { href: "/settings?tab=reminders", label: "Reminders", active: tabParam === "reminders" },
     { href: "/settings?tab=plan", label: t("settings.tab.plan"), active: tabParam === "plan" },
   ];
 
@@ -45,7 +46,7 @@ export default async function SettingsPage({
         <TabLinks items={tabs} />
       </div>
 
-      <SettingsForms tab={tabParam} clinic={clinic} locale={locale} t={t} />
+      <SettingsForms tab={tabParam} clinic={clinic} />
     </>
   );
 }

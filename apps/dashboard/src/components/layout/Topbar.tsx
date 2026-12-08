@@ -35,6 +35,7 @@ export function Topbar({
   clinicName,
   clinicArea,
   plan,
+  role,
   paletteItems,
   dateLabel,
   alerts,
@@ -43,6 +44,7 @@ export function Topbar({
   clinicName: string;
   clinicArea: string;
   plan: string;
+  role?: string;
   paletteItems: PaletteItem[];
   dateLabel: string;
   alerts: { title: string; hint: string; href: string }[];
@@ -245,6 +247,7 @@ export function Topbar({
               clinicName={clinicName}
               clinicArea={clinicArea}
               plan={plan}
+              role={role}
               mobile
               onNavigate={() => setMobileNav(false)}
             />

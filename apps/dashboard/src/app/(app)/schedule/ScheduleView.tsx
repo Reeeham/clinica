@@ -9,6 +9,7 @@ import {
   addDays,
   formatDate,
   formatDateLong,
+  formatDayShort,
   parseISO,
   startOfWeek,
   toISODate,
@@ -26,7 +27,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import { bookingTone } from "@/components/domain/StatusBadge";
 import type { Tone } from "@/components/ui/Badge";
-import type { BookingData, EmployeeData } from "@/lib/data";
+import type { BookingData, EmployeeData, CustomerData, ServiceData } from "@/lib/data";
 
 interface RoomData {
   id: string;
@@ -43,6 +44,8 @@ interface ScheduleViewProps {
   rooms: RoomData[];
   employees: EmployeeData[];
   clinicHours: { day: number; open: string | null; close: string | null }[];
+  customerMap: Map<string, CustomerData>;
+  serviceMap: Map<string, ServiceData>;
 }
 
 const HOUR_START = 11;
@@ -58,6 +61,8 @@ export function ScheduleView({
   rooms,
   employees,
   clinicHours,
+  customerMap,
+  serviceMap,
 }: ScheduleViewProps) {
   const router = useRouter();
   const [view, setView] = useState<"day" | "week">(initialView as "day" | "week");
@@ -83,23 +88,45 @@ export function ScheduleView({
 
   const weekStart = view === "week" ? startOfWeek(parseISO(cursor)) : null;
 
+  const weekDays = useMemo(() => {
+    if (!weekStart) return [];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(weekStart, i);
+      return {
+        id: toISODate(d),
+        date: d,
+        iso: toISODate(d),
+        dayOfWeek: d.getDay(),
+      };
+    });
+  }, [weekStart]);
+
   const columns = useMemo(() => {
+    if (view === "week") return weekDays;
     if (mode === "room") return rooms;
     return employees;
-  }, [mode, rooms, employees]);
+  }, [view, weekDays, mode, rooms, employees]);
 
   const dayBookings = useMemo(() => bookings, [bookings]);
 
   const bookingsByColumn = useMemo(() => {
     const map = new Map<string, BookingData[]>();
     for (const col of columns) {
-      map.set(
-        col.id,
-        dayBookings.filter((b) => (mode === "room" ? b.roomId : b.employeeId) === col.id),
-      );
+      if (view === "week") {
+        const colDate = (col as { iso: string }).iso;
+        map.set(
+          col.id,
+          dayBookings.filter((b) => b.startsAt.slice(0, 10) === colDate),
+        );
+      } else {
+        map.set(
+          col.id,
+          dayBookings.filter((b) => (mode === "room" ? b.roomId : b.employeeId) === col.id),
+        );
+      }
     }
     return map;
-  }, [columns, dayBookings, mode]);
+  }, [columns, dayBookings, mode, view]);
 
   return (
     <>
@@ -107,17 +134,19 @@ export function ScheduleView({
         title={locale === "ar" ? "الجدولة" : "Schedule"}
         actions={
           <div className="hidden sm:block">
-            <ToggleGroup
-              options={[
-                { value: "room", label: locale === "ar" ? "حسب الغرفة" : "By Room" },
-                { value: "staff", label: locale === "ar" ? "حسب الموظف" : "By Staff" },
-              ]}
-              value={mode}
-              onChange={(v) => {
-                setMode(v as "room" | "staff");
-                router.push(`/schedule?date=${cursor}&mode=${v}&view=${view}`);
-              }}
-            />
+            {view === "day" && (
+              <ToggleGroup
+                options={[
+                  { value: "room", label: locale === "ar" ? "حسب الغرفة" : "By Room" },
+                  { value: "staff", label: locale === "ar" ? "حسب الموظف" : "By Staff" },
+                ]}
+                value={mode}
+                onChange={(v) => {
+                  setMode(v as "room" | "staff");
+                  router.push(`/schedule?date=${cursor}&mode=${v}&view=${view}`);
+                }}
+              />
+            )}
           </div>
         }
       />
@@ -145,19 +174,21 @@ export function ScheduleView({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="sm:hidden">
-            <ToggleGroup
-              options={[
-                { value: "room", label: locale === "ar" ? "غرفة" : "Room" },
-                { value: "staff", label: locale === "ar" ? "موظف" : "Staff" },
-              ]}
-              value={mode}
-              onChange={(v) => {
-                setMode(v as "room" | "staff");
-                router.push(`/schedule?date=${cursor}&mode=${v}&view=${view}`);
-              }}
-            />
-          </div>
+          {view === "day" && (
+            <div className="sm:hidden">
+              <ToggleGroup
+                options={[
+                  { value: "room", label: locale === "ar" ? "غرفة" : "Room" },
+                  { value: "staff", label: locale === "ar" ? "موظف" : "Staff" },
+                ]}
+                value={mode}
+                onChange={(v) => {
+                  setMode(v as "room" | "staff");
+                  router.push(`/schedule?date=${cursor}&mode=${v}&view=${view}`);
+                }}
+              />
+            </div>
+          )}
           <ToggleGroup
             options={[
               { value: "day", label: locale === "ar" ? "يوم" : "Day" },
@@ -190,7 +221,7 @@ export function ScheduleView({
       ) : (
         <Card flush className="overflow-hidden">
           <div className="scroll-thin overflow-x-auto">
-            <div className="min-w-[48rem]">
+            <div className={view === "week" ? "min-w-[56rem]" : "min-w-[48rem]"}>
               {/* Column headers */}
               <div className="flex border-b border-line bg-raised/70">
                 <div className="w-16 shrink-0 border-e border-line" />
@@ -199,7 +230,16 @@ export function ScheduleView({
                     key={col.id}
                     className="flex-1 border-e border-line px-3 py-2.5 last:border-e-0"
                   >
-                    {mode === "room" ? (
+                    {view === "week" ? (
+                      <>
+                        <p className="truncate text-xs font-semibold text-ink">
+                          {formatDayShort((col as { iso: string }).iso, locale)}
+                        </p>
+                        <p className="mt-0.5 text-2xs text-ink-4">
+                          {parseISO((col as { iso: string }).iso).getDate()}
+                        </p>
+                      </>
+                    ) : mode === "room" ? (
                       <p className="truncate text-xs font-semibold text-ink">
                         {locale === "ar" ? (col as RoomData).nameAr : (col as RoomData).nameEn}
                       </p>
@@ -264,7 +304,13 @@ export function ScheduleView({
 
                     {/* Booking blocks */}
                     {(bookingsByColumn.get(col.id) ?? []).map((booking) => (
-                      <BookingBlock key={booking.id} booking={booking} locale={locale} />
+                      <BookingBlock
+                        key={booking.id}
+                        booking={booking}
+                        locale={locale}
+                        customerMap={customerMap}
+                        serviceMap={serviceMap}
+                      />
                     ))}
                   </div>
                 ))}
@@ -297,7 +343,17 @@ export function ScheduleView({
   );
 }
 
-function BookingBlock({ booking, locale }: { booking: BookingData; locale: Locale }) {
+function BookingBlock({
+  booking,
+  locale,
+  customerMap,
+  serviceMap,
+}: {
+  booking: BookingData;
+  locale: Locale;
+  customerMap: Map<string, CustomerData>;
+  serviceMap: Map<string, ServiceData>;
+}) {
   const start = parseISO(booking.startsAt);
   const end = parseISO(booking.endsAt);
   const startMinutes = start.getHours() * 60 + start.getMinutes() - HOUR_START * 60;
@@ -307,6 +363,9 @@ function BookingBlock({ booking, locale }: { booking: BookingData; locale: Local
 
   const tone = bookingTone[booking.status as keyof typeof bookingTone];
   const cancelled = booking.status === "cancelled";
+
+  const customer = customerMap.get(booking.customerId);
+  const service = serviceMap.get(booking.serviceId);
 
   return (
     <Link
@@ -323,10 +382,10 @@ function BookingBlock({ booking, locale }: { booking: BookingData; locale: Local
         {formatTime(booking.startsAt, locale)}
       </p>
       <p className="truncate text-[0.6875rem] font-medium leading-tight text-ink">
-        {booking.customerId}
+        {customer ? (locale === "ar" ? customer.nameAr : customer.nameEn) : "—"}
       </p>
       <p className="truncate text-2xs leading-tight text-ink-2">
-        {booking.serviceId}
+        {service ? (locale === "ar" ? service.nameAr : service.nameEn) : "—"}
       </p>
     </Link>
   );

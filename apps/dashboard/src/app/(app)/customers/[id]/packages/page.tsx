@@ -49,32 +49,41 @@ export default async function CustomerPackagesPage({
         ) : (
           <div className="divide-y divide-line">
             {entitlements.map((ent: any) => {
-              const used = ent.balance?.reduce((a: number, b: any) => a + b.used, 0) ?? 0;
-              const total = ent.balance?.reduce((a: number, b: any) => a + b.total, 0) ?? 0;
-              const remaining = total - used;
+              const totalRemaining = ent.balance?.reduce((a: number, b: any) => a + b.remaining, 0) ?? 0;
+              const totalSessions = ent.balance?.reduce((a: number, b: any) => a + b.total, 0) ?? 0;
               return (
                 <div key={ent.id} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[0.8125rem] font-medium text-ink">
-                      Package {ent.packageId?.slice(0, 8)}
+                      {ent.packageEn ?? `Package ${ent.packageId?.slice(0, 8)}`}
                     </p>
                     <Badge tone="neutral" size="sm">
                       {L(entitlementStatusLabel[ent.status as keyof typeof entitlementStatusLabel] ?? { en: ent.status, ar: ent.status }, "en")}
                     </Badge>
                   </div>
-                  <div className="mt-2 flex items-center gap-3">
+                  <div className="mt-1 flex items-center gap-3">
                     <span className="text-2xs text-ink-3">
-                      {remaining} sessions remaining
+                      {totalRemaining} / {totalSessions} sessions remaining
                     </span>
                     <span className="ms-auto text-2xs text-ink-4">
                       Expires {formatDate(ent.expiresAt, "en")}
                     </span>
                   </div>
-                  {total > 0 ? (
+                  {ent.balance && ent.balance.length > 0 ? (
+                    <div className="mt-2 space-y-1">
+                      {ent.balance.map((b: any, i: number) => (
+                        <div key={i} className="flex items-center justify-between gap-2 text-2xs">
+                          <span className="text-ink-3">{b.serviceNameEn ?? "—"}</span>
+                          <span className="tabular-nums text-ink-2">{b.remaining} / {b.total}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {totalSessions > 0 ? (
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-line">
                       <div
                         className="h-full rounded-full bg-brand"
-                        style={{ width: `${total > 0 ? (used / total) * 100 : 0}%` }}
+                        style={{ width: `${totalSessions > 0 ? ((totalSessions - totalRemaining) / totalSessions) * 100 : 0}%` }}
                       />
                     </div>
                   ) : null}

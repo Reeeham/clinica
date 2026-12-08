@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Textarea, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { createCustomerAction } from "@/lib/mutations";
+import type { BranchData } from "@/lib/api";
 
 const SOURCES = ["app", "walk_in", "instagram", "referral", "phone"];
 const SOURCE_TO_API: Record<string, string> = {
@@ -17,7 +18,7 @@ const SOURCE_TO_API: Record<string, string> = {
 };
 const GENDERS = ["female", "male", "other"];
 
-export function CustomerFormModal() {
+export function CustomerFormModal({ branches = [] }: { branches?: BranchData[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const open = searchParams.get("new") === "1";
@@ -32,20 +33,22 @@ export function CustomerFormModal() {
     source: "walk_in",
     notes: "",
     marketingOptIn: false,
+    branchId: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
+      const presetBranch = searchParams.get("branch") ?? "";
       setForm({
         nameEn: "", nameAr: "", phone: "", email: "",
         gender: "female", birthDate: "", source: "walk_in",
-        notes: "", marketingOptIn: false,
+        notes: "", marketingOptIn: false, branchId: presetBranch,
       });
       setError(null);
     }
-  }, [open]);
+  }, [open, searchParams]);
 
   const handleClose = () => {
     const params = new URLSearchParams(searchParams.toString());
@@ -74,6 +77,7 @@ export function CustomerFormModal() {
         allergies: [],
         conditions: [],
         marketingOptIn: form.marketingOptIn,
+        branchId: form.branchId || null,
       });
       if (!result.ok) {
         setError(result.error ?? "Failed to create customer");
@@ -130,6 +134,12 @@ export function CustomerFormModal() {
         <Field label="Source">
           <Select value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
             {SOURCES.map(s => <option key={s} value={s}>{s}</option>)}
+          </Select>
+        </Field>
+        <Field label="Usual branch">
+          <Select value={form.branchId} onChange={e => setForm({ ...form, branchId: e.target.value })}>
+            <option value="">No branch</option>
+            {branches.map(b => <option key={b.id} value={b.id}>{b.nameEn}</option>)}
           </Select>
         </Field>
         <Field label="Marketing Opt-in">

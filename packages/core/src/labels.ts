@@ -33,6 +33,7 @@ export const employeeRoleLabel: Record<EmployeeRole, Localized> = {
   receptionist: { en: "Receptionist", ar: "استقبال" },
   doctor: { en: "Doctor", ar: "طبيب" },
   therapist: { en: "Therapist", ar: "أخصائي" },
+  super_admin: { en: "Super Admin", ar: "مدير النظام" },
 };
 
 export const employeeStatusLabel: Record<EmployeeStatus, Localized> = {

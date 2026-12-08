@@ -1,22 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   formatPhone,
   type ServiceCategory,
 } from "@clinica/core";
-import { Star, MapPin, BadgeCheck, Globe } from "lucide-react";
+import { Star, MapPin, BadgeCheck, Globe, Bell, Send } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Field, Input, Textarea, Switch } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { CategoryBadge } from "@/components/domain/StatusBadge";
-import { type Translator } from "@/lib/i18n";
+import { useLocale } from "@/lib/locale-client";
 import {
   updateSettingsProfile,
   updateSettingsHours,
   createRoom,
   deleteRoom,
+  fetchReminderSettings,
+  updateReminderSettings,
+  dispatchReminders,
+  type ReminderSettingsData,
 } from "@/lib/api";
 import type { ClinicData } from "@/lib/data";
 
@@ -26,22 +30,22 @@ const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأرب
 interface SettingsFormsProps {
   tab: string;
   clinic: ClinicData;
-  locale: "en" | "ar";
-  t: Translator;
 }
 
-export function SettingsForms({ tab, clinic, locale, t }: SettingsFormsProps) {
+export function SettingsForms({ tab, clinic }: SettingsFormsProps) {
+  const { locale, t } = useLocale();
   if (tab === "profile") return <ProfileForm clinic={clinic} t={t} />;
   if (tab === "hours") return <HoursForm clinic={clinic} locale={locale} t={t} />;
   if (tab === "rooms") return <RoomsManager clinic={clinic} locale={locale} t={t} />;
   if (tab === "app") return <AppPreview clinic={clinic} locale={locale} t={t} />;
+  if (tab === "reminders") return <ReminderSettings t={t} />;
   if (tab === "plan") return <PlanInfo clinic={clinic} t={t} />;
   return null;
 }
 
 // ─── Profile Form ───
 
-function ProfileForm({ clinic, t }: { clinic: ClinicData; t: SettingsFormsProps["t"] }) {
+function ProfileForm({ clinic, t }: { clinic: ClinicData; t: ReturnType<typeof useLocale>["t"] }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,8 +162,15 @@ function ProfileForm({ clinic, t }: { clinic: ClinicData; t: SettingsFormsProps[
 
 // ─── Hours Form ───
 
-function HoursForm({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: SettingsFormsProps["t"] }) {
-  const [hours, setHours] = useState(clinic.hours);
+function HoursForm({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: ReturnType<typeof useLocale>["t"] }) {
+  const [hours, setHours] = useState(() => {
+    const existing = clinic.hours ?? [];
+    const map = new Map(existing.map((h) => [h.day, h]));
+    return Array.from({ length: 7 }, (_, day) => {
+      const found = map.get(day);
+      return found ?? { day, open: null as string | null, close: null as string | null };
+    });
+  });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -247,7 +258,7 @@ function HoursForm({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "
 
 // ─── Rooms Manager ───
 
-function RoomsManager({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: SettingsFormsProps["t"] }) {
+function RoomsManager({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: ReturnType<typeof useLocale>["t"] }) {
   const [rooms, setRooms] = useState(clinic.rooms);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -352,7 +363,7 @@ function RoomsManager({ clinic, locale, t }: { clinic: ClinicData; locale: "en" 
 
 // ─── App Preview (read-only) ───
 
-function AppPreview({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: SettingsFormsProps["t"] }) {
+function AppPreview({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | "ar"; t: ReturnType<typeof useLocale>["t"] }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
@@ -434,7 +445,7 @@ function AppPreview({ clinic, locale, t }: { clinic: ClinicData; locale: "en" | 
 
 // ─── Plan Info (read-only) ───
 
-function PlanInfo({ clinic, t }: { clinic: ClinicData; t: SettingsFormsProps["t"] }) {
+function PlanInfo({ clinic, t }: { clinic: ClinicData; t: ReturnType<typeof useLocale>["t"] }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
@@ -472,6 +483,179 @@ function PlanInfo({ clinic, t }: { clinic: ClinicData; t: SettingsFormsProps["t"
           <Button variant="secondary" size="md" className="w-full">
             {t("action.copyLink")}
           </Button>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Reminder Settings ───
+
+function ReminderSettings({ t }: { t: ReturnType<typeof useLocale>["t"] }) {
+  const [settings, setSettings] = useState<ReminderSettingsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dispatching, setDispatching] = useState(false);
+  const [dispatchResult, setDispatchResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchReminderSettings()
+      .then((data) => { setSettings(data); setLoading(false); })
+      .catch(() => { setError("Failed to load reminder settings"); setLoading(false); });
+  }, []);
+
+  const handleSave = async () => {
+    if (!settings) return;
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+    try {
+      await updateReminderSettings(settings);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e: any) {
+      setError(e.message ?? "Failed to save settings");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDispatch = async () => {
+    setDispatching(true);
+    setDispatchResult(null);
+    setError(null);
+    try {
+      const result = await dispatchReminders();
+      setDispatchResult(`${result.sent} sent, ${result.skipped} skipped, ${result.failed} failed`);
+    } catch (e: any) {
+      setError(e.message ?? "Failed to dispatch reminders");
+    } finally {
+      setDispatching(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardBody dense>
+          <p className="text-sm text-ink-3">Loading reminder settings…</p>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <Card>
+        <CardBody dense>
+          <p className="text-sm text-ink-3">Unable to load reminder settings.</p>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <CardHeader title="WhatsApp Auto-Reminders" dense />
+        <CardBody dense className="space-y-4">
+          {error ? (
+            <p className="rounded-lg bg-danger/10 px-3 py-2 text-xs font-medium text-danger">{error}</p>
+          ) : null}
+          {saved ? (
+            <p className="rounded-lg bg-success/10 px-3 py-2 text-xs font-medium text-success">Settings saved successfully.</p>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-ink-4" />
+              <span className="text-sm font-medium text-ink">Enable auto reminders</span>
+            </div>
+            <Switch
+              checked={settings.remindersEnabled}
+              onChange={(val) => setSettings({ ...settings, remindersEnabled: val })}
+            />
+          </div>
+
+          <Field label="Send reminders at (hour, 24h format)">
+            <Input
+              type="number"
+              min={0}
+              max={23}
+              value={settings.reminderHour}
+              onChange={(e) => setSettings({ ...settings, reminderHour: +e.target.value })}
+            />
+            <p className="mt-1 text-2xs text-ink-4">
+              Reminders are sent the day before the appointment at this hour.
+            </p>
+          </Field>
+
+          <div className="flex items-center gap-2 pt-2">
+            <Button variant="primary" size="md" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save Settings"}
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={handleDispatch}
+              disabled={dispatching || !settings.remindersEnabled}
+            >
+              <Send className="h-4 w-4" />
+              {dispatching ? "Sending…" : "Send Now"}
+            </Button>
+            {dispatchResult ? (
+              <span className="text-xs font-medium text-ink-2">{dispatchResult}</span>
+            ) : null}
+          </div>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Message Template (English)" dense />
+        <CardBody dense>
+          <Textarea
+            rows={8}
+            value={settings.reminderTemplateEn}
+            onChange={(e) => setSettings({ ...settings, reminderTemplateEn: e.target.value })}
+          />
+          <p className="mt-2 text-2xs text-ink-4">
+            Placeholders: {"{client_name}, {date}, {time}, {service}, {employee}, {clinic_name}"}
+          </p>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Message Template (Arabic)" dense />
+        <CardBody dense>
+          <Textarea
+            rows={8}
+            value={settings.reminderTemplateAr}
+            onChange={(e) => setSettings({ ...settings, reminderTemplateAr: e.target.value })}
+            dir="rtl"
+          />
+          <p className="mt-2 text-2xs text-ink-4">
+            المتغيرات: {"{client_name}, {date}, {time}, {service}, {employee}, {clinic_name}"}
+          </p>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="How it works" dense />
+        <CardBody dense className="space-y-2">
+          <p className="text-xs text-ink-3">
+            <span className="font-medium text-ink-2">1.</span> The system checks every 30 minutes for bookings happening tomorrow.
+          </p>
+          <p className="text-xs text-ink-3">
+            <span className="font-medium text-ink-2">2.</span> A WhatsApp message is sent automatically to each client with a reminder.
+          </p>
+          <p className="text-xs text-ink-3">
+            <span className="font-medium text-ink-2">3.</span> Clients reply <span className="font-medium text-ink-2">1</span> to confirm or <span className="font-medium text-ink-2">2</span> to cancel.
+          </p>
+          <p className="text-xs text-ink-3">
+            <span className="font-medium text-ink-2">4.</span> The booking status updates automatically — no employee action needed.
+          </p>
         </CardBody>
       </Card>
     </div>

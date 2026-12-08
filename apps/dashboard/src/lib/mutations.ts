@@ -38,6 +38,24 @@ export async function createCustomerAction(body: Record<string, unknown>) {
   }
 }
 
+// ── Customer entitlements (for booking form package selector) ──
+
+export async function getCustomerEntitlementsAction(customerId: string, serviceId: string) {
+  const token = await authToken();
+  type EntitlementInfo = { id: string; packageEn?: string; packageAr?: string; status: string; balance?: Array<{ serviceId: string; serviceNameEn?: string; remaining: number; total: number }> };
+  try {
+    const data = await apiFetch<{ entitlements: EntitlementInfo[] }>(`/customers/${customerId}`, { token });
+    const active = (data.entitlements ?? []).filter(e =>
+      e.status === "Active" &&
+      Array.isArray(e.balance) &&
+      e.balance.some(b => b.serviceId === serviceId && b.remaining > 0)
+    );
+    return { ok: true as const, entitlements: active };
+  } catch (e: any) {
+    return { ok: false as const, error: e.message ?? "Failed to load packages", entitlements: [] as EntitlementInfo[] };
+  }
+}
+
 // ── Bookings ──
 
 export async function createBookingAction(body: Record<string, unknown>) {
@@ -49,6 +67,19 @@ export async function createBookingAction(body: Record<string, unknown>) {
     return { ok: true };
   } catch (e: any) {
     return { ok: false, error: e.message ?? "Failed to create booking" };
+  }
+}
+
+export async function updateBookingStatusAction(id: string, status: string) {
+  const token = await authToken();
+  try {
+    await apiPatch(`/bookings/${id}/status`, { status }, token);
+    revalidatePath("/bookings");
+    revalidatePath("/schedule");
+    revalidatePath(`/customers`);
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Failed to update booking status" };
   }
 }
 
@@ -228,5 +259,43 @@ export async function purchasePackageAction(customerId: string, packageId: strin
     return { ok: true };
   } catch (e: any) {
     return { ok: false, error: e.message ?? "Failed to sell package" };
+  }
+}
+
+// ── Branches ──
+
+export async function createBranchAction(body: Record<string, unknown>) {
+  const token = await authToken();
+  try {
+    await apiPost(`/branches`, body, token);
+    revalidatePath("/branches");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Failed to create branch" };
+  }
+}
+
+export async function updateBranchAction(id: string, body: Record<string, unknown>) {
+  const token = await authToken();
+  try {
+    await apiPut(`/branches/${id}`, body, token);
+    revalidatePath("/branches");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Failed to update branch" };
+  }
+}
+
+export async function deleteBranchAction(id: string) {
+  const token = await authToken();
+  try {
+    await apiDelete(`/branches/${id}`, token);
+    revalidatePath("/branches");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Failed to delete branch" };
   }
 }
