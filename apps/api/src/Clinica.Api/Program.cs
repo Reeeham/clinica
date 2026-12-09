@@ -123,6 +123,7 @@ var app = builder.Build();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
     await db.Database.MigrateAsync();
+    await DbSeeder.EnsureSuperAdminAsync(db, hasher);
 
     if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("SEED_DATA"))
     {

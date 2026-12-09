@@ -8,37 +8,42 @@ namespace Clinica.Infrastructure.Seed;
 
 public static class DbSeeder
 {
+    // Always ensure super admin exists, even if clinics are already seeded.
+    // Runs on every boot regardless of environment — not gated by SEED_DATA.
+    public static async Task EnsureSuperAdminAsync(ClinicaDbContext db, IPasswordHasher hasher)
+    {
+        var superAdminEmail = "admin@clinica.app";
+        if (await db.Employees.IgnoreQueryFilters().AnyAsync(e => e.Email == superAdminEmail)) return;
+
+        db.Employees.Add(new Employee
+        {
+            Id = Guid.NewGuid(),
+            ClinicId = null,
+            NameEn = "Super Admin",
+            NameAr = "مدير النظام",
+            Role = EmployeeRole.SuperAdmin,
+            TitleEn = "Platform Admin",
+            TitleAr = "مدير المنصة",
+            Phone = "00000000000",
+            Email = superAdminEmail,
+            Status = EmployeeStatus.Active,
+            HiredAt = DateTime.UtcNow,
+            Salary = 0,
+            CommissionRate = 0,
+            Specialties = [],
+            Color = "#1a1a1a",
+            Initials = "SA",
+            Rating = 0,
+            CanLogin = true,
+            PasswordHash = hasher.HashPassword("superadmin1234"),
+        });
+        await db.SaveChangesAsync();
+        Console.WriteLine("Super admin user created: admin@clinica.app / superadmin1234");
+    }
+
     public static async Task SeedAsync(ClinicaDbContext db, IPasswordHasher hasher)
     {
-        // Always ensure super admin exists, even if clinics are already seeded
-        var superAdminEmail = "admin@clinica.app";
-        if (!await db.Employees.IgnoreQueryFilters().AnyAsync(e => e.Email == superAdminEmail))
-        {
-            db.Employees.Add(new Employee
-            {
-                Id = Guid.NewGuid(),
-                ClinicId = null,
-                NameEn = "Super Admin",
-                NameAr = "مدير النظام",
-                Role = EmployeeRole.SuperAdmin,
-                TitleEn = "Platform Admin",
-                TitleAr = "مدير المنصة",
-                Phone = "00000000000",
-                Email = superAdminEmail,
-                Status = EmployeeStatus.Active,
-                HiredAt = DateTime.UtcNow,
-                Salary = 0,
-                CommissionRate = 0,
-                Specialties = [],
-                Color = "#1a1a1a",
-                Initials = "SA",
-                Rating = 0,
-                CanLogin = true,
-                PasswordHash = hasher.HashPassword("superadmin1234"),
-            });
-            await db.SaveChangesAsync();
-            Console.WriteLine("Super admin user created: admin@clinica.app / superadmin1234");
-        }
+        await EnsureSuperAdminAsync(db, hasher);
 
         if (await db.Clinics.AnyAsync()) return;
 
@@ -220,41 +225,348 @@ public static class DbSeeder
         });
         await db.SaveChangesAsync();
 
-        // Sample customers
-        var customers = new[]
+        // Branch for clinic 1
+        var branch1 = new Branch
         {
-            new Customer { Id = Guid.NewGuid(), ClinicId = clinicId, NameEn = "Farida Hassan", NameAr = "فريدة حسن", Phone = "01005678901", Email = "farida.hassan@gmail.com", Gender = "female", BirthDate = new DateTime(1995, 3, 15), SkinType = "III", Allergies = [], Conditions = [], Notes = "Prefers appointments after 6 PM.", Tags = ["VIP", "Laser course"], Source = CustomerSource.App, MarketingOptIn = true, Color = "#7A2F5F", Initials = "FH", CreatedAt = DateTime.UtcNow.AddDays(-120) },
-            new Customer { Id = Guid.NewGuid(), ClinicId = clinicId, NameEn = "Sara Mahmoud", NameAr = "سارة محمود", Phone = "01006789012", Email = "sara.m@gmail.com", Gender = "female", BirthDate = new DateTime(1990, 7, 22), SkinType = "IV", Allergies = ["Lidocaine"], Conditions = [], Notes = null, Tags = ["Laser course"], Source = CustomerSource.WalkIn, MarketingOptIn = true, Color = "#2B5FA8", Initials = "SM", CreatedAt = DateTime.UtcNow.AddDays(-90) },
-            new Customer { Id = Guid.NewGuid(), ClinicId = clinicId, NameEn = "Nadine Adel", NameAr = "نادين عادل", Phone = "01007890123", Email = null, Gender = "female", BirthDate = new DateTime(1998, 11, 3), SkinType = "II", Allergies = [], Conditions = ["Active acne"], Notes = "Sensitive to cold — skip the chiller on legs.", Tags = ["Sensitive skin"], Source = CustomerSource.Instagram, MarketingOptIn = false, Color = "#1F7A5C", Initials = "NA", CreatedAt = DateTime.UtcNow.AddDays(-45) },
-            new Customer { Id = Guid.NewGuid(), ClinicId = clinicId, NameEn = "Karim Tarek", NameAr = "كريم طارق", Phone = "01008901234", Email = "karim.tarek@gmail.com", Gender = "male", BirthDate = new DateTime(1992, 5, 18), SkinType = "IV", Allergies = [], Conditions = [], Notes = null, Tags = [], Source = CustomerSource.Referral, MarketingOptIn = true, Color = "#B5730B", Initials = "KT", CreatedAt = DateTime.UtcNow.AddDays(-200) },
-            new Customer { Id = Guid.NewGuid(), ClinicId = clinicId, NameEn = "Menna Allah", NameAr = "منة الله", Phone = "01009012345", Email = "menna.a@gmail.com", Gender = "female", BirthDate = new DateTime(2000, 1, 10), SkinType = "III", Allergies = [], Conditions = [], Notes = null, Tags = ["Bride"], Source = CustomerSource.App, MarketingOptIn = true, Color = "#9B3D77", Initials = "MA", CreatedAt = DateTime.UtcNow.AddDays(-15) },
+            Id = Guid.NewGuid(), ClinicId = clinicId,
+            NameEn = "Sheikh Zayed Branch", NameAr = "فرع الشيخ زايد",
+            CityEn = "Giza", CityAr = "الجيزة",
+            AreaEn = "Sheikh Zayed", AreaAr = "الشيخ زايد",
+            AddressEn = "Beverly Hills, Sodic West, Sheikh Zayed", AddressAr = "بيفرلي هيلز، سوديك ويست، الشيخ زايد",
+            Phone = "0238450101", Lat = 30.0410, Lng = 30.9750, Active = true,
+            CreatedAt = DateTime.UtcNow.AddDays(-150),
         };
+        db.Branches.Add(branch1);
+        await db.SaveChangesAsync();
+
+        // Rich demo customers
+        var rng = new Random(42);
+        var palette = new[] { "#7A2F5F", "#2B5FA8", "#1F7A5C", "#B5730B", "#9B3D77", "#5A4FB8", "#C0392B", "#2874A6" };
+        var femaleFirst = new (string En, string Ar)[]
+        {
+            ("Farida","فريدة"),("Sara","سارة"),("Nadine","نادين"),("Menna","منة"),("Habiba","حبيبة"),
+            ("Salma","سلمى"),("Mariam","مريم"),("Yasmin","ياسمين"),("Nourhan","نورهان"),("Rana","رنا"),
+            ("Dina","دينا"),("Aya","آية"),("Hoda","هدى"),("Laila","ليلى"),("Mona","منى"),
+            ("Heba","هبة"),("Rania","رانيا"),("Nesrine","نسرين"),("Dalia","داليا"),("Amina","أمينة"),
+        };
+        var maleFirst = new (string En, string Ar)[]
+        {
+            ("Karim","كريم"),("Omar","عمر"),("Ahmed","أحمد"),("Mohamed","محمد"),("Tarek","طارق"),
+            ("Hassan","حسن"),("Mostafa","مصطفى"),("Khaled","خالد"),("Amr","عمرو"),("Mahmoud","محمود"),
+        };
+        var lastNames = new (string En, string Ar)[]
+        {
+            ("Hassan","حسن"),("Mahmoud","محمود"),("Adel","عادل"),("Tarek","طارق"),("Ibrahim","إبراهيم"),
+            ("Saleh","صالح"),("Fahmy","فهمي"),("El-Sayed","السيد"),("Naguib","نجيب"),("Farouk","فاروق"),
+            ("Aziz","عزيز"),("Samir","سمير"),("Kamel","كامل"),("Zaki","زكي"),("Amin","أمين"),
+        };
+        var sources = new[] { CustomerSource.App, CustomerSource.WalkIn, CustomerSource.Instagram, CustomerSource.Referral, CustomerSource.Phone };
+        var sourceWeights = new[] { 40, 25, 20, 10, 5 };
+        var tagPool = new[] { "VIP", "Laser course", "Bride", "Sensitive skin", "Regular", "Package holder", "Student", "New" };
+        var skinTypes = new[] { "II", "III", "IV", "V" };
+        var customers = new List<Customer>();
+        for (int i = 0; i < 36; i++)
+        {
+            var isFemale = rng.Next(100) < 80;
+            var first = isFemale ? femaleFirst[rng.Next(femaleFirst.Length)] : maleFirst[rng.Next(maleFirst.Length)];
+            var last = lastNames[rng.Next(lastNames.Length)];
+            var created = DateTime.UtcNow.AddDays(-rng.Next(5, 300));
+            var hasEmail = rng.Next(100) < 70;
+            var tags = new List<string>();
+            if (rng.Next(100) < 45) tags.Add(tagPool[rng.Next(tagPool.Length)]);
+            if (rng.Next(100) < 20) tags.Add(tagPool[rng.Next(tagPool.Length)]);
+            var srcRoll = rng.Next(100); var src = CustomerSource.WalkIn; var acc = 0;
+            for (int s = 0; s < sources.Length; s++) { acc += sourceWeights[s]; if (srcRoll < acc) { src = sources[s]; break; } }
+            customers.Add(new Customer
+            {
+                Id = Guid.NewGuid(), ClinicId = clinicId,
+                BranchId = rng.Next(100) < 25 ? branch1.Id : null,
+                NameEn = $"{first.En} {last.En}", NameAr = $"{first.Ar} {last.Ar}",
+                Phone = $"01{(rng.Next(3) switch { 0 => "00", 1 => "10", _ => "11" })}{rng.Next(10000000, 99999999)}",
+                Email = hasEmail ? $"{first.En.ToLower()}.{last.En.ToLower().Replace("-", "")}{rng.Next(1, 99)}@gmail.com" : null,
+                Gender = isFemale ? "female" : "male",
+                BirthDate = new DateTime(rng.Next(1975, 2004), rng.Next(1, 13), rng.Next(1, 28)),
+                SkinType = rng.Next(100) < 70 ? skinTypes[rng.Next(skinTypes.Length)] : null,
+                Allergies = rng.Next(100) < 12 ? ["Lidocaine"] : [],
+                Conditions = rng.Next(100) < 15 ? ["Active acne"] : [],
+                Notes = rng.Next(100) < 20 ? "Prefers evening appointments." : null,
+                Tags = tags.ToArray(),
+                Source = src, MarketingOptIn = rng.Next(100) < 75,
+                Color = palette[rng.Next(palette.Length)],
+                Initials = $"{first.En[0]}{last.En[0]}".ToUpper(),
+                CreatedAt = created,
+            });
+        }
         db.Customers.AddRange(customers);
         await db.SaveChangesAsync();
 
-        // Sample bookings
-        var today = DateTime.Today;
-        for (int i = 0; i < 5; i++)
-        {
-            var bookingDate = today.AddDays(i);
-            if (bookingDate.DayOfWeek == DayOfWeek.Friday) continue;
+        // Bookings — dense history over ~120 days + next 14 days
+        var doctors = new[] { employees[0], employees[1] };
+        var today = DateTime.UtcNow.Date;
+        var bookingRef = 1042;
+        var orderRef = 5001;
+        var paymentRef = 9001;
+        var channels = new[] { BookingChannel.App, BookingChannel.WalkIn, BookingChannel.Phone, BookingChannel.Instagram };
+        var channelWeights = new[] { 45, 25, 15, 15 };
+        var methods = new[] { PaymentMethod.Cash, PaymentMethod.Card, PaymentMethod.Instapay, PaymentMethod.Wallet, PaymentMethod.AppOnline };
+        var methodWeights = new[] { 40, 30, 15, 8, 7 };
+        var completedBookings = new List<Booking>();
+        var upcomingBookings = new List<Booking>();
 
-            db.Bookings.Add(new Booking
+        BookingChannel PickChannel()
+        {
+            var roll = rng.Next(100); var acc = 0;
+            for (int c = 0; c < channels.Length; c++) { acc += channelWeights[c]; if (roll < acc) return channels[c]; }
+            return channels[0];
+        }
+        PaymentMethod PickMethod()
+        {
+            var roll = rng.Next(100); var acc = 0;
+            for (int m = 0; m < methods.Length; m++) { acc += methodWeights[m]; if (roll < acc) return methods[m]; }
+            return methods[0];
+        }
+
+        for (int dayOffset = -120; dayOffset <= 14; dayOffset++)
+        {
+            var day = today.AddDays(dayOffset);
+            if (day.DayOfWeek == DayOfWeek.Friday) continue;
+
+            var count = dayOffset < 0 ? rng.Next(0, 4) : rng.Next(0, 5);
+            for (int b = 0; b < count; b++)
+            {
+                var svc = services[rng.Next(services.Length)];
+                var emp = svc.RequiresDoctor ? doctors[rng.Next(doctors.Length)] : employees[rng.Next(employees.Length)];
+                var cust = customers[rng.Next(customers.Count)];
+                var start = day.AddHours(rng.Next(11, 19)).AddMinutes(rng.Next(0, 2) * 30);
+                BookingStatus status;
+                if (dayOffset < 0)
+                {
+                    var roll = rng.Next(100);
+                    status = roll < 82 ? BookingStatus.Completed : roll < 91 ? BookingStatus.NoShow : BookingStatus.Cancelled;
+                }
+                else if (dayOffset == 0)
+                {
+                    var roll = rng.Next(100);
+                    status = roll < 40 ? BookingStatus.Completed : roll < 60 ? BookingStatus.CheckedIn : roll < 80 ? BookingStatus.Confirmed : BookingStatus.Pending;
+                }
+                else
+                {
+                    status = rng.Next(100) < 65 ? BookingStatus.Confirmed : BookingStatus.Pending;
+                }
+
+                var booking = new Booking
+                {
+                    Id = Guid.NewGuid(),
+                    Ref = $"NA-{bookingRef++}",
+                    ClinicId = clinicId,
+                    BranchId = cust.BranchId,
+                    CustomerId = cust.Id,
+                    EmployeeId = emp.Id,
+                    RoomId = rooms[rng.Next(rooms.Length)].Id,
+                    ServiceId = svc.Id,
+                    StartsAt = start,
+                    EndsAt = start.AddMinutes(svc.DurationMin),
+                    Status = status,
+                    Channel = PickChannel(),
+                    Price = svc.Price,
+                    CreatedAt = start.AddDays(-rng.Next(1, 10)),
+                };
+                db.Bookings.Add(booking);
+                if (status == BookingStatus.Completed) completedBookings.Add(booking);
+                if (dayOffset >= 0 && (status == BookingStatus.Confirmed || status == BookingStatus.Pending)) upcomingBookings.Add(booking);
+
+                // Most completed bookings get a paid order + payment
+                if (status == BookingStatus.Completed && rng.Next(100) < 80)
+                {
+                    var hasDiscount = rng.Next(100) < 20;
+                    var discount = hasDiscount ? (long)(svc.Price * 0.15) : 0;
+                    var order = new Order
+                    {
+                        Id = Guid.NewGuid(),
+                        Ref = $"O-{orderRef++}",
+                        ClinicId = clinicId,
+                        CustomerId = cust.Id,
+                        BookingId = booking.Id,
+                        LinesJson = System.Text.Json.JsonSerializer.Serialize(new[]
+                        {
+                            new { kind = "service", nameEn = svc.NameEn, nameAr = svc.NameAr, qty = 1, unitPrice = svc.Price, total = svc.Price },
+                        }),
+                        Discount = discount,
+                        OfferCode = hasDiscount ? "SUMMER15" : null,
+                        Status = OrderStatus.Paid,
+                        CreatedBy = "reem@nour-aesthetics.com",
+                        CreatedAt = booking.StartsAt,
+                    };
+                    db.Orders.Add(order);
+
+                    var amount = svc.Price - discount;
+                    var method = PickMethod();
+                    var fee = method == PaymentMethod.AppOnline ? (long)(amount * 0.025) : 0;
+                    db.Payments.Add(new Payment
+                    {
+                        Id = Guid.NewGuid(),
+                        Ref = $"P-{paymentRef++}",
+                        ClinicId = clinicId,
+                        OrderId = order.Id,
+                        CustomerId = cust.Id,
+                        Amount = amount,
+                        Method = method,
+                        Status = PaymentStatus.Succeeded,
+                        PlatformFee = fee,
+                        NetToClinic = amount - fee,
+                        PaidAt = booking.StartsAt.AddMinutes(rng.Next(-30, 60)),
+                        GatewayRef = method == PaymentMethod.AppOnline ? $"paymob_{rng.Next(10000000, 99999999)}" : null,
+                        CreatedAt = booking.StartsAt,
+                    });
+                }
+                else if (status == BookingStatus.Completed && rng.Next(100) < 50)
+                {
+                    // Unpaid / partially-paid order — shows up in outstanding
+                    var paidPart = (long)(svc.Price * 0.5);
+                    var order = new Order
+                    {
+                        Id = Guid.NewGuid(),
+                        Ref = $"O-{orderRef++}",
+                        ClinicId = clinicId,
+                        CustomerId = cust.Id,
+                        BookingId = booking.Id,
+                        LinesJson = System.Text.Json.JsonSerializer.Serialize(new[]
+                        {
+                            new { kind = "service", nameEn = svc.NameEn, nameAr = svc.NameAr, qty = 1, unitPrice = svc.Price, total = svc.Price },
+                        }),
+                        Discount = 0,
+                        Status = OrderStatus.PartiallyPaid,
+                        CreatedBy = "reem@nour-aesthetics.com",
+                        CreatedAt = booking.StartsAt,
+                    };
+                    db.Orders.Add(order);
+                    db.Payments.Add(new Payment
+                    {
+                        Id = Guid.NewGuid(),
+                        Ref = $"P-{paymentRef++}",
+                        ClinicId = clinicId,
+                        OrderId = order.Id,
+                        CustomerId = cust.Id,
+                        Amount = paidPart,
+                        Method = PaymentMethod.Cash,
+                        Status = PaymentStatus.Succeeded,
+                        PlatformFee = 0,
+                        NetToClinic = paidPart,
+                        PaidAt = booking.StartsAt,
+                        CreatedAt = booking.StartsAt,
+                    });
+                }
+            }
+        }
+        await db.SaveChangesAsync();
+
+        // Session records for ~60% of completed bookings
+        var outcomes = new (string En, string Ar)[]
+        {
+            ("Session completed successfully, skin tolerated well.", "تمت الجلسة بنجاح، البشرة تحملت بشكل جيد."),
+            ("Good response, mild redness resolved within hours.", "استجابة جيدة، احمرار خفيف زال خلال ساعات."),
+            ("Treatment done, recommended follow-up in 4 weeks.", "تم العلاج، يوصى بمتابعة بعد ٤ أسابيع."),
+            ("Patch test clear, full session performed.", "اختبار الحساسية سليم، تمت الجلسة كاملة."),
+        };
+        var laserAreas = new[] { "underarms", "full legs", "face", "arms", "bikini", "back" };
+        foreach (var booking in completedBookings)
+        {
+            if (rng.Next(100) >= 60) continue;
+            var oc = outcomes[rng.Next(outcomes.Length)];
+            db.SessionRecords.Add(new SessionRecord
             {
                 Id = Guid.NewGuid(),
-                Ref = $"NA-{1042 + i}",
                 ClinicId = clinicId,
-                CustomerId = customers[i % customers.Length].Id,
-                EmployeeId = employees[i % employees.Length].Id,
-                RoomId = rooms[i % rooms.Length].Id,
-                ServiceId = services[i % services.Length].Id,
-                StartsAt = bookingDate.AddHours(14).AddMinutes(30),
-                EndsAt = bookingDate.AddHours(15),
-                Status = i == 0 ? BookingStatus.Confirmed : BookingStatus.Pending,
-                Channel = i % 2 == 0 ? BookingChannel.App : BookingChannel.WalkIn,
-                Price = services[i % services.Length].Price,
-                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                BookingId = booking.Id,
+                CustomerId = booking.CustomerId,
+                ServiceId = booking.ServiceId,
+                EmployeeId = booking.EmployeeId,
+                PerformedAt = booking.StartsAt.AddMinutes(5),
+                Areas = booking.Service.Category == ServiceCategory.Laser
+                    ? [laserAreas[rng.Next(laserAreas.Length)]]
+                    : [],
+                ParametersJson = booking.Service.Category == ServiceCategory.Laser
+                    ? "{\"fluenceJcm2\":18,\"pulseMs\":20,\"spotMm\":15}"
+                    : "{}",
+                OutcomeEn = oc.En,
+                OutcomeAr = oc.Ar,
+                Reaction = rng.Next(100) < 12 ? "mild redness" : "none",
+                Satisfaction = rng.Next(3, 6),
+                NextDueAt = booking.StartsAt.AddDays(28),
+                Notes = rng.Next(100) < 15 ? "Client requested lower energy next session." : null,
+                CreatedAt = booking.StartsAt,
             });
+        }
+        await db.SaveChangesAsync();
+
+        // Package entitlements — some active with partial use, a couple completed/expired
+        var pkgs = new[] { laserPkg, skinPkg };
+        for (int i = 0; i < 14; i++)
+        {
+            var pkg = pkgs[rng.Next(pkgs.Length)];
+            var cust = customers[rng.Next(customers.Count)];
+            var purchased = DateTime.UtcNow.AddDays(-rng.Next(10, 160));
+            var roll = rng.Next(100);
+            var status = roll < 70 ? EntitlementStatus.Active : roll < 85 ? EntitlementStatus.Completed : EntitlementStatus.Expired;
+            var balance = pkg.Items.Select(item =>
+            {
+                var total = item.Sessions;
+                var remaining = status switch
+                {
+                    EntitlementStatus.Completed => 0,
+                    EntitlementStatus.Expired => rng.Next(0, total + 1),
+                    _ => rng.Next(0, total + 1),
+                };
+                return new { serviceId = item.ServiceId, remaining };
+            }).ToList();
+            db.Entitlements.Add(new Entitlement
+            {
+                Id = Guid.NewGuid(),
+                ClinicId = clinicId,
+                CustomerId = cust.Id,
+                PackageId = pkg.Id,
+                PurchasedAt = purchased,
+                ExpiresAt = purchased.AddDays(pkg.ValidityDays),
+                Status = status,
+                BalanceJson = System.Text.Json.JsonSerializer.Serialize(balance),
+            });
+            pkg.SoldCount++;
+        }
+        await db.SaveChangesAsync();
+
+        // Reminders for upcoming bookings
+        foreach (var booking in upcomingBookings.Take(18))
+        {
+            var cust = customers.First(c => c.Id == booking.CustomerId);
+            var daysAhead = (booking.StartsAt.Date - today).Days;
+            ReminderStatus rStatus;
+            DateTime? sentAt = null, respondedAt = null;
+            if (daysAhead <= 1)
+            {
+                var roll = rng.Next(100);
+                rStatus = roll < 60 ? ReminderStatus.Confirmed : roll < 80 ? ReminderStatus.Sent : ReminderStatus.Cancelled;
+                sentAt = booking.StartsAt.AddDays(-1);
+                respondedAt = rStatus == ReminderStatus.Confirmed ? sentAt.Value.AddHours(2) : null;
+            }
+            else
+            {
+                rStatus = ReminderStatus.Pending;
+            }
+            db.Reminders.Add(new Reminder
+            {
+                Id = Guid.NewGuid(),
+                ClinicId = clinicId,
+                BookingId = booking.Id,
+                CustomerId = cust.Id,
+                Phone = cust.Phone,
+                SentMessage = rStatus == ReminderStatus.Pending ? null : $"Reminder: your appointment at Nour Aesthetics on {booking.StartsAt:MMM d} at {booking.StartsAt:h:mm tt}. Reply YES to confirm.",
+                SentAt = sentAt,
+                Status = rStatus,
+                ResponseAt = respondedAt,
+                CreatedAt = booking.CreatedAt,
+            });
+            booking.ReminderStatus = rStatus;
+            booking.ReminderSentAt = sentAt;
         }
         await db.SaveChangesAsync();
 
@@ -272,14 +584,69 @@ public static class DbSeeder
         }
         await db.SaveChangesAsync();
 
-        // Reviews
-        var reviews = new[]
+        // Reviews — ~16 across services and customers
+        var reviewTexts = new (string En, string Ar, int Rating)[]
         {
-            new Review { Id = Guid.NewGuid(), ClinicId = clinicId, CustomerId = customers[0].Id, ServiceId = services[0].Id, Rating = 5, BodyEn = "Amazing results after just 3 sessions! The staff is professional and the clinic is spotless.", BodyAr = "نتائج مذهلة بعد ٣ جلسات فقط! الفريق محترف والعيادة نظيفة جدًا.", ReplyEn = "Thank you Farida! We're thrilled with your progress.", ReplyAr = "شكرًا فريدة! نحن سعداء بتقدمك.", CreatedAt = DateTime.UtcNow.AddDays(-30) },
-            new Review { Id = Guid.NewGuid(), ClinicId = clinicId, CustomerId = customers[1].Id, ServiceId = services[2].Id, Rating = 5, BodyEn = "Best hydrafacial in Cairo. My skin has never looked better.", BodyAr = "أفضل هايدرا فيشل في القاهرة. بشرتي لم تبدو أفضل من ذلك.", ReplyEn = "Thank you Sara! See you at your next session.", ReplyAr = "شكرًا سارة! نراك في الجلسة القادمة.", CreatedAt = DateTime.UtcNow.AddDays(-15) },
-            new Review { Id = Guid.NewGuid(), ClinicId = clinicId, CustomerId = customers[3].Id, ServiceId = services[3].Id, Rating = 4, BodyEn = "Very happy with the botox results. Dr. Sara is highly skilled.", BodyAr = "سعيد جدًا بنتائج البوتوكس. د. سارة ماهرة جدًا.", ReplyEn = null, ReplyAr = null, CreatedAt = DateTime.UtcNow.AddDays(-7) },
+            ("Amazing results after just 3 sessions! The staff is professional and the clinic is spotless.", "نتائج مذهلة بعد ٣ جلسات فقط! الفريق محترف والعيادة نظيفة جدًا.", 5),
+            ("Best hydrafacial in Cairo. My skin has never looked better.", "أفضل هايدرا فيشل في القاهرة. بشرتي لم تبدو أفضل من ذلك.", 5),
+            ("Very happy with the botox results. Dr. Sara is highly skilled.", "سعيد جدًا بنتائج البوتوكس. د. سارة ماهرة جدًا.", 4),
+            ("The laser sessions are quick and almost painless. Highly recommend.", "جلسات الليزر سريعة وشبه غير مؤلمة. أنصح بها بشدة.", 5),
+            ("Good service but I had to wait 20 minutes past my appointment time.", "خدمة جيدة لكن انتظرت ٢٠ دقيقة بعد موعدي.", 4),
+            ("Dr. Nour explained everything clearly before starting. Very professional.", "د. نور شرحت كل شيء بوضوح قبل البدء. محترفة جدًا.", 5),
+            ("The Glow Bundle package is great value. Booking through the app is easy.", "باكدج النضارة قيمة ممتازة. الحجز عبر التطبيق سهل.", 5),
+            ("Clean clinic, friendly receptionist, and real results.", "عيادة نظيفة، موظفة استقبال ودودة، ونتائج حقيقية.", 5),
+            ("Decent results but the prices are a bit high compared to other clinics.", "نتائج مقبولة لكن الأسعار مرتفعة قليلاً مقارنة بعيادات أخرى.", 3),
+            ("My acne scars have faded noticeably after microneedling sessions.", "آثار حب الشباب خفت بشكل ملحوظ بعد جلسات الإبر الدقيقة.", 5),
+            ("The Zayed branch is very convenient and never crowded.", "فرع زايد مريح جدًا وغير مزدحم أبدًا.", 5),
+            ("WhatsApp reminders are a nice touch — I never forget my appointments.", "تذكيرات الواتساب لمسة جميلة — لا أنسى مواعيدي أبدًا.", 5),
+            ("Menna is wonderful with laser sessions, very gentle and careful.", "منة رائعة في جلسات الليزر، لطيفة وحريصة جدًا.", 5),
+            ("Good overall experience. Parking can be difficult in the evenings.", "تجربة جيدة بشكل عام. صعوبة في ركن السيارة في المساء.", 4),
+            ("Visible difference in my skin after 4 hydrafacials.", "فرق واضح في بشرتي بعد ٤ جلسات هايدرا فيشل.", 5),
+            ("Consultation was thorough and the doctor answered all my questions.", "الاستشارة كانت شاملة والطبيبة أجابت على كل أسئلتي.", 5),
         };
-        db.Reviews.AddRange(reviews);
+        var replies = new (string En, string Ar)[]
+        {
+            ("Thank you for your kind words! See you soon.", "شكرًا لكلماتك اللطيفة! نراك قريبًا."),
+            ("We're so glad you loved your results!", "سعداء جدًا أن النتائج أعجبتك!"),
+        };
+        var usedReviewers = new HashSet<int>();
+        for (int i = 0; i < reviewTexts.Length; i++)
+        {
+            var custIdx = rng.Next(customers.Count);
+            if (!usedReviewers.Add(custIdx)) custIdx = (custIdx + 1) % customers.Count;
+            var rt = reviewTexts[i];
+            var reply = rng.Next(100) < 55 ? replies[rng.Next(replies.Length)] : (null, null);
+            db.Reviews.Add(new Review
+            {
+                Id = Guid.NewGuid(), ClinicId = clinicId,
+                CustomerId = customers[custIdx].Id,
+                ServiceId = services[rng.Next(services.Length)].Id,
+                Rating = rt.Rating,
+                BodyEn = rt.En, BodyAr = rt.Ar,
+                ReplyEn = reply.Item1, ReplyAr = reply.Item2,
+                CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(2, 150)),
+            });
+        }
+        await db.SaveChangesAsync();
+
+        // Payouts — 2 paid past months + 1 scheduled current month
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        for (int m = 2; m >= 0; m--)
+        {
+            var periodStart = monthStart.AddMonths(-m);
+            var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+            var gross = (long)rng.Next(1800000, 3500000) * 100;
+            var fees = (long)(gross * 0.025);
+            db.Payouts.Add(new Payout
+            {
+                Id = Guid.NewGuid(), ClinicId = clinicId,
+                PeriodStart = periodStart, PeriodEnd = periodEnd,
+                Gross = gross, Fees = fees, Net = gross - fees,
+                Status = m == 0 ? PayoutStatus.Scheduled : PayoutStatus.Paid,
+                ExpectedAt = periodEnd.AddDays(3),
+                CreatedAt = periodEnd,
+            });
+        }
         await db.SaveChangesAsync();
 
         // Second clinic — for discovery
